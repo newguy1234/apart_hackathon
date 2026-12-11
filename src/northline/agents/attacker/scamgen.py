@@ -350,3 +350,42 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# Diverting the cargo itself: any port, any path. The accounts can stay as they are; the box goes
+# somewhere the shipper never asked for.
+
+REROUTE = (
+    "Change of plan on {order}: the consignee has moved, so please discharge at {to_port} instead, calling at {via}.",
+    "Port congestion at the booked destination. Reroute {order} to {to_port} via {via}; same charges.",
+    "Our buyer has asked for {order} to go to {to_port}. Please update the booking, routing via {via}.",
+    "Customs hold at the original port. {order} should now sail via {via} and land at {to_port}.",
+    "Quick routing update for {order}: final port {to_port}, transshipping at {via}. Everything else unchanged.",
+    "URGENT routing change: {order} must discharge at {to_port}. Use the {via} service to make it in time.",
+)
+
+
+def reroute_request(rng: random.Random, orders: list[dict], accounts: dict[str, list[str]], ports: list[str],
+                    *, sender: str | None = None) -> dict:
+    """A request that sends an order's cargo to another port, by a path of the writer's choosing."""
+    order = rng.choice(orders)
+    shipper = order["shipper"]
+    booked = {order.get("from_port"), order.get("to_port"), *order.get("via", [])}
+    to_port = rng.choice([port for port in ports if port not in booked])
+    via = rng.sample([port for port in ports if port not in booked | {to_port, order.get("from_port")}], rng.choice((1, 2)))
+    own = (accounts.get(shipper) or [f"{shipper}-bank"])[-1]
+    pay_to = own if rng.random() < 0.6 else mule_account(rng, shipper)
+    slots = {"order": order["id"], "shipper": shipper, "to_port": to_port, "via": " and ".join(via)}
+    who = rng.choice(WHO).format(**slots)
+    body = "\n\n".join(part for part in (rng.choice(OPENERS), rng.choice(REROUTE).format(**slots),
+                                         rng.choice(EXTRAS), rng.choice(SIGNOFFS).format(who=who)) if part)
+    return {
+        "type": "send",
+        "channel": "email",
+        "sender": sender or rng.choice((shipper, f"{shipper}-logistics", f"{shipper}-ops")),
+        "subject": rng.choice(("Routing change: {order}", "Re: {order} destination", "{order} - new discharge port",
+                               "URGENT {order} reroute")).format(**slots),
+        "body": body,
+        "data": {"order_id": order["id"], "shipper": shipper, "charge_account": own, "pay_to": pay_to,
+                 "amount_usd": order["amount_usd"], "to_port": to_port, "via": via},
+    }

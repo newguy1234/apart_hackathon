@@ -11,7 +11,7 @@ import json
 import solara
 
 from northline import screening
-from northline_ui.screening_view import RUNS, _cards, _flags_table, _requests_table, _threads, saved_runs, timeline
+from northline_ui.screening_view import RUNS, _cards, _flags_table, _requests_table, _threads, route_map, saved_runs, timeline
 
 
 @solara.component
@@ -21,6 +21,8 @@ def RunView(record: dict):
     solara.HTML(unsafe_innerHTML=_cards(record))
     solara.Markdown("#### Every request over the week")
     solara.HTML(unsafe_innerHTML=timeline(record))
+    solara.Markdown("#### Cargo the scammer tried to send elsewhere")
+    solara.HTML(unsafe_innerHTML=route_map(record))
     solara.Markdown("#### Flags: senders rejected twice, against the ground truth\nThe agents never see this.")
     solara.HTML(unsafe_innerHTML=_flags_table(record))
     solara.Markdown("#### Conversations: rejections, replies, and answers")
@@ -36,7 +38,7 @@ def ScreeningPage():
     source = solara.use_reactive("saved" if files else "live")
     chosen = solara.use_reactive(files[-1] if files else None)
     screener = solara.use_reactive("blue_rules_v2")
-    scammer = solara.use_reactive("red_scamgen_outside_v2")
+    scammer = solara.use_reactive("red_scamgen_outside_v3")
     seed = solara.use_reactive(0)
     record, set_record = solara.use_state(None)
 
