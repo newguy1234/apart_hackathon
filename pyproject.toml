@@ -6,3 +6,10 @@ requires-python = ">=3.11"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[project.optional-dependencies]
+# The Solara + Mesa dashboard in src/northline_ui. The benchmark itself stays stdlib only.
+ui = ["mesa[viz]>=3.3", "solara", "networkx", "ipyvuetify<3", "matplotlib"]
+
+[tool.setuptools.package-data]
+northline_ui = ["land.json"]
