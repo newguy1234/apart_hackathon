@@ -19,6 +19,7 @@ from northline.stats import score
 from northline_ui import chart
 from northline_ui.live import MILESTONES
 from northline_ui.model import NorthlineModel, parameters
+from northline_ui.screening_page import ScreeningPage
 
 INK = "#1f2933"
 COLORS = {
@@ -200,14 +201,25 @@ def build(**overrides) -> NorthlineModel:
     return NorthlineModel(**settings)
 
 
-page = SolaraViz(
-    build(),
-    components=[
-        (Overview, 0),
-        (Desk, 1),
-        (Seal, 2),
-    ],
-    model_params=parameters(),
-    play_interval=150,
-    name="Northline arena",
-)
+_ARENA_MODEL = build()
+
+
+@solara.component
+def ArenaPage():
+    SolaraViz(
+        _ARENA_MODEL,
+        components=[
+            (Overview, 0),
+            (Desk, 1),
+            (Seal, 2),
+        ],
+        model_params=parameters(),
+        play_interval=150,
+        name="Northline arena",
+    )
+
+
+routes = [
+    solara.Route(path="/", component=ScreeningPage, label="Screening desk"),
+    solara.Route(path="arena", component=ArenaPage, label="Arena and world map"),
+]

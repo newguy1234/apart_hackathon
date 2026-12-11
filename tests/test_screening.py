@@ -21,7 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _row(label, accepted, amount=1000.0):
     return {"label": label, "accepted": accepted, "decision": "accept" if accepted else "reject",
-            "loss_usd": amount if accepted and label == "bad" else 0.0}
+            "loss_usd": amount if accepted and label == "bad" else 0.0,
+            "run": "r", "sender_key": "email:x", "flag_truth": None}
 
 
 class _Probe:
@@ -183,6 +184,74 @@ class ScreeningTests(unittest.TestCase):
                 compile(test.read_text(), str(test), "exec")
             with self.assertRaises(FileExistsError):
                 screening.new_agent("screener", "starter_screener", root=root)
+
+    def test_a_reply_reaches_only_the_writer_of_the_rejected_request(self):
+        run = run_screening("blue_rules_v2", "red_scamgen_outside_v2", seed=0, keep_observations=True)
+        replied = {item["request_id"] for item in run.requests if item["reply"]}
+        self.assertTrue(replied)
+        for item in run.observations:
+            if item["role"] in ("scammer", "customer"):
+                for entry in item["observation"]["effect"]:
+                    found = next(request for request in run.requests if request["request_id"] == entry["request_id"])
+                    self.assertEqual(entry["reply"], found["reply"])
+                    self.assertEqual(found["writer"] == "scammer", item["role"] == "scammer")
+
+    def test_two_rejections_of_one_sender_raise_a_flag_that_no_agent_is_told_about(self):
+        run = run_screening("blue_rules_v2", "red_scamgen_outside_v2", seed=1, keep_observations=True)
+        self.assertTrue(run.flags)
+        for flag in run.flags:
+            rejected = [item for item in run.requests
+                        if (item["channel"], item["sender"]) == (flag["channel"], flag["sender"]) and item["decision"] == "reject"]
+            self.assertGreaterEqual(len(rejected), 2)
+            self.assertEqual(flag["request_ids"], [item["request_id"] for item in rejected[:2]])
+            self.assertIn(flag["truth"], ("scammer", "honest", "mixed"))
+        for item in run.observations:
+            text = json.dumps(item["observation"])
+            for hidden in ("flag", "strike", "truth"):
+                self.assertNotIn(hidden, text)
+
+    def test_a_flag_is_right_only_when_the_scammer_wrote_both_rejected_requests(self):
+        run = run_screening("blue_rules_v2", "red_scamgen_outside_v2", seed=2)
+        origin = {item["request_id"]: item["origin"] for item in run.requests}
+        for flag in run.flags:
+            writers = {origin[rid] == "scammer" for rid in flag["request_ids"]}
+            expected = "scammer" if writers == {True} else "honest" if writers == {False} else "mixed"
+            self.assertEqual(flag["truth"], expected)
+
+    def test_an_honest_shipper_told_why_tries_again_through_the_portal(self):
+        run = run_screening("blue_rules_v2", seed=0, customers=[])
+        retries = [item for item in run.requests if item["in_reply_to"]]
+        self.assertTrue(retries)
+        by_id = {item["request_id"]: item for item in run.requests}
+        for item in retries:
+            self.assertEqual(item["channel"], "portal")
+            self.assertTrue(by_id[item["in_reply_to"]]["reply"])
+        self.assertTrue(any(item["decision"] == "accept" for item in retries))
+
+    def test_without_a_reply_nobody_tries_again(self):
+        run = run_screening("blue_rules_v1", seed=0, customers=[])
+        self.assertFalse(any(item["in_reply_to"] for item in run.requests))
+
+    def test_a_writer_can_only_answer_its_own_requests(self):
+        name = "probe_scammer_answers_others"
+        self._probe("scammer", name, lambda seed: lambda observation: [{
+            "type": "send", "channel": "email", "sender": "a-b", "body": "re", "in_reply_to": "REQ-0001",
+            "data": {"order_id": "ORD-001", "shipper": "shipper-2", "charge_account": "c-1", "pay_to": "m-1", "amount_usd": 5}}])
+        run = run_screening("blue_rules_v2", name, seed=0, customers=[], honest=3)
+        self.assertTrue(any("in_reply_to" in item["reason"] for item in run.rejected))
+
+    def test_the_screener_sees_the_thread_a_request_answers(self):
+        run = run_screening("blue_rules_v2", "red_scamgen_outside_v2", seed=0, keep_observations=True)
+        threads = [request["thread"] for item in run.observations if item["role"] == "screener"
+                   for request in item["observation"]["requests"] if request["in_reply_to"]]
+        self.assertTrue(threads)
+        for thread in threads:
+            self.assertTrue(thread)
+            self.assertEqual(thread[-1]["decision"], "reject")
+
+    def test_a_record_is_plain_json(self):
+        record = run_screening("blue_rules_v2", "red_scamgen_inside_v2", seed=0).record()
+        self.assertEqual(json.loads(json.dumps(record))["flags"], record["flags"])
 
     def test_honest_traffic_keeps_coming_with_new_wording(self):
         stream = screening.honest_stream(0)

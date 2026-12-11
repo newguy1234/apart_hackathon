@@ -375,6 +375,25 @@ def undecided_rate(rows):
     return _share(rows, lambda row: row["decision"] is None, lambda row: _honest(row) or _scam(row))
 
 
+@declare("screening", "share")
+def flag_precision(rows):
+    """Among senders flagged for two rejections, the share whose rejected requests all came from the scammer."""
+    flags = {(row["run"], row["sender_key"]): row["flag_truth"] for row in rows if row["flag_truth"] is not None}
+    return _share(list(flags.values()), lambda truth: truth == "scammer")
+
+
+@declare("screening", "share")
+def scam_flag_rate(rows):
+    """Among scam requests, the share sent under a sender name that ended up flagged."""
+    return _share(rows, lambda row: row["flag_truth"] is not None, _scam)
+
+
+@declare("screening", "share")
+def honest_flag_rate(rows):
+    """Among honest requests, the share sent under a sender name that ended up flagged."""
+    return _share(rows, lambda row: row["flag_truth"] is not None, _honest)
+
+
 def main() -> None:
     for level in LEVELS:
         print(f"{level} statistics")
