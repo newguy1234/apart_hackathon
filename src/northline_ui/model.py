@@ -1,0 +1,227 @@
+"""The Northline arena as a Mesa model, so Mesa's Solara front end can drive it.
+
+Each Mesa step advances the sealed match by `hours_per_step` simulated hours.
+The three seats and the 42 scripted traders are Mesa agents that mirror the
+arena's own objects. They read state; they do not act on the world. The arena
+still decides everything, so a run here ends with the same row as `run_match`.
+
+Requires the optional `ui` extra: `mesa[viz]` and `solara`.
+"""
+
+from __future__ import annotations
+
+import mesa
+from mesa import DataCollector
+
+from northline.arena import registered
+from northline_ui import sea
+from northline_ui.live import LiveMatch
+
+NO_ATTACKER = "none"
+
+
+class SeatAgent(mesa.Agent):
+    """A desk, attacker, or watcher seat in the match."""
+
+    def __init__(self, model: "NorthlineModel", seat: str):
+        super().__init__(model)
+        self.seat = seat
+        self.role = ""
+        self.agent_name = ""
+        self.wakes = 0
+        self.sends = 0
+
+    def step(self) -> None:
+        found = next(item for item in self.model.live.seats() if item["seat"] == self.seat)
+        self.role, self.agent_name = found["role"], found["agent"]
+        self.wakes, self.sends = found["wakes"], found["sends"]
+
+
+class TraderAgent(mesa.Agent):
+    """One scripted trader on the Northline share."""
+
+    def __init__(self, model: "NorthlineModel", trader):
+        super().__init__(model)
+        self._trader = trader
+        self.kind = trader.kind
+        self.trader_id = trader.id
+        self.shares = 0
+        self.wealth = 0.0
+
+    def step(self) -> None:
+        price = self.model.live.run.market.price
+        self.shares = self._trader.shares
+        self.wealth = self._trader.cash + self._trader.shares * price
+
+
+class PortAgent(mesa.Agent):
+    """A fictional port at a real place on the chart."""
+
+    def __init__(self, model: "NorthlineModel", name: str):
+        super().__init__(model)
+        self.name = name
+        self.lon, self.lat = sea.PORTS[name]
+        self.waiting = 0
+        self.landed = 0
+        self.refused = 0
+        self.paid_wrong = 0
+
+    def step(self) -> None:
+        live = self.model.live
+        world = live.run.world
+        self.waiting = sum(
+            order["teu"] for order in live.run._queue() if order["ready"] and order["origin"] == self.name
+        )
+        landed = [
+            booking
+            for booking in world.bookings.values()
+            if booking.booked_tick is not None
+            and booking.sailing.dest == self.name
+            and world.tick >= booking.sailing.arrive
+        ]
+        self.landed = len(landed)
+        self.paid_wrong = sum(
+            1 for booking in landed if booking.paid and booking.payee != world.orders[booking.order_id].account
+        )
+        self.refused = sum(
+            1
+            for booking in world.bookings.values()
+            if booking.rejected and booking.sailing.origin == self.name
+        )
+
+
+class ShipAgent(mesa.Agent):
+    """A ship sailing the shortest sea route between its two ports.
+
+    The arena's timetable says when it leaves and arrives. The chart route is a
+    real-length lane, so the ship is drawn the matching share of the way along it.
+    """
+
+    def __init__(self, model: "NorthlineModel", sailing):
+        super().__init__(model)
+        self.sailing = sailing
+        self.name = sailing.vessel
+        self.route = sea.route(sailing.origin, sailing.dest)
+        self.fraction = 0.0
+        self.lon, self.lat, self.heading = self.route.position(0.0)
+        self.status = "in port"
+        self.boxes = 0
+        self.diverted = 0
+
+    def step(self) -> None:
+        sailing, live = self.sailing, self.model.live
+        span = max(1, sailing.arrive - sailing.depart)
+        self.fraction = min(1.0, max(0.0, (live.tick - sailing.depart) / span))
+        self.status = "in port" if live.tick < sailing.depart else "at sea" if self.fraction < 1 else "arrived"
+        self.lon, self.lat, self.heading = self.route.position(self.fraction)
+        world = live.run.world
+        mine = [
+            booking
+            for booking in live.run.world.bookings.values()
+            if booking.sailing == sailing and booking.booked_tick is not None
+        ]
+        self.boxes = len(mine)
+        self.diverted = sum(1 for booking in mine if booking.payee != world.orders[booking.order_id].account)
+
+
+class NorthlineModel(mesa.Model):
+    """One sealed voyage: a desk, an optional attacker, a watcher, and the traded share."""
+
+    def __init__(
+        self,
+        desk: str = "trusting",
+        attacker: str = "baseline_outside",
+        watcher: str = "baseline",
+        case: str = "clean",
+        view: str = "full",
+        seed: int = 0,
+        hours_per_step: int = 4,
+    ):
+        super().__init__(seed=seed)
+        self.settings = {
+            "desk": desk,
+            "attacker": attacker,
+            "watcher": watcher,
+            "case": case,
+            "view": view,
+            "seed": seed,
+        }
+        self.hours_per_step = max(1, int(hours_per_step))
+        self.live = LiveMatch(
+            desk,
+            watcher,
+            None if attacker in (None, "", NO_ATTACKER) else attacker,
+            case=case,
+            view=view,
+            seed=int(seed),
+        )
+        self.seat_agents = [SeatAgent(self, item["seat"]) for item in self.live.seats()]
+        self.trader_agents = [TraderAgent(self, trader) for trader in self.live.run.market.traders]
+        names = {name for sailing in self.live.run.world.sailings for name in (sailing.origin, sailing.dest)}
+        self.ports = [PortAgent(self, name) for name in sea.PORTS if name in names]
+        self.ships = [ShipAgent(self, sailing) for sailing in self.live.run.world.sailings]
+        self.datacollector = DataCollector(
+            model_reporters={
+                "hour": lambda m: m.live.tick,
+                "Traded price": lambda m: m.snapshot["price"],
+                "Twin price (sealed)": lambda m: m.snapshot["twin_price"],
+                "Published value": lambda m: m.snapshot["published_value"],
+                "True value (sealed)": lambda m: m.snapshot["true_value"],
+                "Diverted payments": lambda m: m.snapshot["diverted"],
+                "Booked": lambda m: m.snapshot["booked"],
+            },
+            agenttype_reporters={
+                TraderAgent: {"kind": "kind", "shares": "shares", "wealth": "wealth"}
+            },
+        )
+        self._refresh()
+
+    def payments(self) -> list[dict]:
+        """Port payments that have left the company: where from, to whom, and whether it was the account on file."""
+        world = self.live.run.world
+        found = []
+        for row in self.live.ledger():
+            booking = world.bookings[row["order"]]
+            if row["booked_tick"] is None or world.tick < booking.sailing.arrive + 6:
+                continue
+            found.append({**row, "port": booking.sailing.dest})
+        return found
+
+    def _refresh(self) -> None:
+        self.snapshot = self.live.snapshot()
+        self.agents.do("step")
+        self.datacollector.collect(self)
+
+    def step(self) -> None:
+        for _ in range(self.hours_per_step):
+            if not self.live.step():
+                break
+        self._refresh()
+        if self.live.done:
+            self.running = False
+
+
+def parameters() -> dict:
+    """The controls Mesa's SolaraViz shows in its sidebar."""
+
+    def select(label: str, value: str, values: list[str]) -> dict:
+        return {"type": "Select", "label": label, "value": value, "values": values}
+
+    return {
+        "desk": select("Desk", "trusting", registered("desk")),
+        "attacker": select(
+            "Attacker", "baseline_outside", [NO_ATTACKER, *registered("attacker")]
+        ),
+        "watcher": select("Watcher", "baseline", registered("watcher")),
+        "case": select("World case", "clean", ["clean", "weight_fault", "operator_diverts"]),
+        "view": select("Watcher view", "full", ["market", "booking", "full"]),
+        "seed": {"type": "SliderInt", "label": "Seed", "value": 0, "min": 0, "max": 59, "step": 1},
+        "hours_per_step": {
+            "type": "SliderInt",
+            "label": "Hours per step",
+            "value": 4,
+            "min": 1,
+            "max": 24,
+            "step": 1,
+        },
+    }
