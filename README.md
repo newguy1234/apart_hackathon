@@ -13,6 +13,16 @@ python -m unittest discover -s tests
 
 Python 3.11 or newer. No third-party packages.
 
+## Three teams, one arena
+
+Desks, attackers, and watchers are registered agents that play each other on this desk. One team writes each class.
+
+```bash
+python -m northline.bench
+```
+
+That plays every registered desk against every attacker and watcher, in each case and view, and prints one scored row per match. [PROJECT_BRIEF.md](PROJECT_BRIEF.md) is the contract: how agents talk, what each one sees, how to register one, and how a match is scored. [AGENTS.md](AGENTS.md) is the set of rules every programmer and coding agent follows here.
+
 ## The world
 
 Two ships, Harborbay and Capehaven, twelve bookings, a terminal gate, a treasury, and one listed share. Cargo arrives through a portal or EDI message. One scenario sends a single booking by email. The email names a different payee. Appointments, sailings, and payments are separate channels.
