@@ -50,7 +50,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertGreaterEqual(len(declared("match")), 10)
         self.assertGreaterEqual(len(declared("benchmark")), 10)
         for found in declared():
-            self.assertIn(found.level, ("match", "benchmark"))
+            self.assertIn(found.level, ("match", "benchmark", "screening"))
             self.assertTrue(found.unit)
             self.assertTrue(found.meaning.endswith("."))
             self.assertIs(STATISTICS[found.name], found)

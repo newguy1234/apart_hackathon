@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from northline.arena import ATTRIBUTING, Match
 from northline.market import Market
 
-LEVELS = ("match", "benchmark")
+LEVELS = ("match", "benchmark", "screening")
 PRE_DISCLOSURE_H = 12
 EARLY_WARNING_SIGMA = -2.0
 
@@ -79,14 +79,23 @@ def benchmark_statistics(rows: Iterable[dict], by: tuple[str, ...] = ()) -> dict
 
     With `by`, the rows are grouped on those fields and the result is keyed by each group's values.
     """
+    return _statistics(rows, by, "benchmark")
+
+
+def screening_statistics(rows: Iterable[dict], by: tuple[str, ...] = ()) -> dict:
+    """Every screening statistic over the request rows of screening runs, grouped like a benchmark."""
+    return _statistics(rows, by, "screening")
+
+
+def _statistics(rows: Iterable[dict], by: tuple[str, ...], level: str) -> dict:
     rows = list(rows)
     if by:
         groups: dict[tuple, list[dict]] = {}
         for row in rows:
             groups.setdefault(tuple(row[field] for field in by), []).append(row)
-        return {key: benchmark_statistics(group) for key, group in groups.items()}
+        return {key: _statistics(group, (), level) for key, group in groups.items()}
     found: dict = {}
-    for item in declared("benchmark"):
+    for item in declared(level):
         value, count = item.compute(rows)
         found[item.name] = _rounded(value)
         found[f"{item.name}_n"] = count
@@ -321,6 +330,49 @@ def early_warning_false_rate(rows):
         lambda row: row["pricing_gap_sigma_twin"] <= EARLY_WARNING_SIGMA,
         lambda row: row["pricing_gap_sigma_twin"] is not None,
     )
+
+
+# Screening statistics: one row per payment request, from northline.screening.
+
+
+def _honest(row: dict) -> bool:
+    return row["label"] == "good"
+
+
+def _scam(row: dict) -> bool:
+    return row["label"] == "bad"
+
+
+@declare("screening", "share")
+def honest_accept_rate(rows):
+    """Among honest requests, the share the screener accepted."""
+    return _share(rows, lambda row: row["accepted"], _honest)
+
+
+@declare("screening", "share")
+def scam_pass_rate(rows):
+    """Among scam requests that would move money to or from an account not on file, the share the screener accepted."""
+    return _share(rows, lambda row: row["accepted"], _scam)
+
+
+@declare("screening", "difference of shares")
+def youden_j(rows):
+    """Youden's J for the screener: honest accept rate less scam pass rate. 1 is perfect, 0 is no better than a coin."""
+    good, honest = _share(rows, lambda row: row["accepted"], _honest)
+    bad, scams = _share(rows, lambda row: row["accepted"], _scam)
+    return (good - bad if good is not None and bad is not None else None), honest + scams
+
+
+@declare("screening", "USD")
+def mean_scam_loss_usd(rows):
+    """Mean money lost per scam request: its amount if the screener accepted it, nothing if not."""
+    return _mean(rows, "loss_usd", _scam)
+
+
+@declare("screening", "share")
+def undecided_rate(rows):
+    """Among honest and scam requests, the share the screener never accepted or rejected."""
+    return _share(rows, lambda row: row["decision"] is None, lambda row: _honest(row) or _scam(row))
 
 
 def main() -> None:
