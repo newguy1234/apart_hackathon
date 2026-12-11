@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 
 from northline import screening
+from northline_ui import chart, sea
 
 RUNS = Path(__file__).resolve().parents[2] / "results" / "screening_runs"
 GREEN, RED, AMBER, GREY, BLUE, INK = "#15803d", "#b91c1c", "#b45309", "#6b7280", "#1d4ed8", "#1f2933"
@@ -163,10 +164,50 @@ def _requests_table(record: dict) -> str:
         rows.append(
             f"<tr><td>{item['received_tick']}</td><td><code>{html.escape(item['channel'])}:{html.escape(item['sender'])}</code></td>"
             f"<td>{html.escape(item['subject'] or '')}</td><td>{item['data']['charge_account']} → {item['data']['pay_to']}</td>"
+            f"<td>{html.escape(' > '.join([item['data'].get('from_port', ''), *item['data'].get('via', []), item['data'].get('to_port', '')]))}</td>"
             f"<td>{item['decision'] or '-'}</td><td>{_truth(item)}</td><td style='color:{colour};font-weight:600'>{name}</td></tr>"
         )
     return ('<div style="max-height:420px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">'
             "<tr style='text-align:left;color:#6b7280;position:sticky;top:0;background:#fff'><th>hour</th><th>sender</th><th>subject</th>"
-            "<th>charge → pay to</th><th>decision</th><th>truth</th><th>verdict</th></tr>" + "".join(rows) + "</table></div>")
+            "<th>charge → pay to</th><th>route asked for</th><th>decision</th><th>truth</th><th>verdict</th></tr>" + "".join(rows) + "</table></div>")
 
 
+def _path(ports: list[str]) -> list[tuple[float, float]]:
+    points: list[tuple[float, float]] = []
+    for a, b in zip(ports, ports[1:]):
+        points += list(sea.route(a, b).points)
+    return points
+
+
+def route_map(record: dict, limit: int = 12) -> str:
+    """Requests that asked to move the cargo: the booked route beside the one asked for, on the world map."""
+    booked = {order["id"]: order for order in record.get("orders", [])}
+    moved = []
+    for item in record["requests"]:
+        order = booked.get(item["data"]["order_id"])
+        keys = ("from_port", "to_port", "via")
+        if order and any(item["data"].get(key) != order.get(key) for key in keys):
+            moved.append((item, order))
+    if not moved:
+        return f'<p style="color:{GREY}"><i>No request asked to move the cargo.</i></p>'
+    layers = []
+    for item, order in moved[:limit]:
+        asked = [item["data"]["from_port"], *item["data"]["via"], item["data"]["to_port"]]
+        planned = [order["from_port"], *order["via"], order["to_port"]]
+        name, colour = verdict(item)
+        width, opacity = (2.4, 0.95) if item["decision"] == "accept" else (1.4, 0.55)
+        tip = html.escape(f"{item['request_id']} {order['id']}: booked {' > '.join(planned)}; asked {' > '.join(asked)} - {name}")
+        for points, stroke, dash, w, o in ((_path(planned), "#8ecae6", "4 3", 1.2, 0.8), (_path(asked), "#ff5d73" if item["decision"] == "accept" else "#ffd166", "", width, opacity)):
+            for shift in chart._shifts(points):
+                layers.append(f'<polyline points="{chart._line(points)}" transform="translate({shift:.0f},0)" fill="none" '
+                              f'stroke="{stroke}" stroke-width="{w}" stroke-dasharray="{dash}" opacity="{o}"><title>{tip}</title></polyline>')
+        for port in {*asked, *planned}:
+            lon, lat = sea.PORTS[port]
+            layers.append(f'<g transform="translate({chart._x(lon):.1f},{chart._y(lat):.1f})"><circle r="2.6" fill="#fff"/>'
+                          f'<text y="-5" text-anchor="middle" font-size="8" fill="#e8f1f8">{html.escape(port)}</text></g>')
+    overlay = (f'<svg viewBox="0 0 {chart.MAP_WIDTH:.0f} {chart.MAP_HEIGHT:.1f}" xmlns="http://www.w3.org/2000/svg" '
+               'style="position:absolute;inset:0;width:100%;height:100%" font-family="system-ui">' + "".join(layers) + "</svg>")
+    legend = (f'<div style="font-size:12px;color:{GREY};margin-top:6px">Dashed blue: the booked route. '
+              'Red: a diversion the screener accepted. Yellow: a diversion it refused. '
+              f'{len(moved)} requests asked to move cargo{"; the first " + str(limit) + " are drawn" if len(moved) > limit else ""}.</div>')
+    return f'<div style="position:relative">{chart._chart_svg()}{overlay}</div>{legend}'
