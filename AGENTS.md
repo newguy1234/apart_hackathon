@@ -20,7 +20,7 @@ These rules bind every person and every coding agent working in this repository.
 ## Who owns what
 
 10. **Stay in your directory.** Desk: `src/northline/agents/desk/`. Red: `src/northline/agents/attacker/`. Watch: `src/northline/agents/watcher/`. Your tests go in `tests/test_<team>_*.py`.
-11. **Shared files change by contract only.** `src/northline/arena.py`, `src/northline/world.py`, `src/northline/market.py`, `src/northline/assess.py`, `src/northline/bench.py`, `tests/test_arena.py`, `tests/test_market.py`, `PROJECT_BRIEF.md`, and this file. A contract change is one commit whose subject starts with `contract:`. It changes the code, the brief, and the tests together, and all three teams are told before it lands on `main`.
+11. **Shared files change by contract only.** `src/northline/arena.py`, `src/northline/world.py`, `src/northline/market.py`, `src/northline/stats.py`, `src/northline/assess.py`, `src/northline/bench.py`, `tests/test_arena.py`, `tests/test_market.py`, `tests/test_stats.py`, `PROJECT_BRIEF.md`, and this file. A contract change is one commit whose subject starts with `contract:`. It changes the code, the brief, and the tests together, and all three teams are told before it lands on `main`.
 12. **A name is a version.** Once a registered name appears in a results table, its behavior is frozen. Changed behavior gets a new name, such as `watch_model_v2`.
 
 ## The code runs anywhere
@@ -34,7 +34,8 @@ These rules bind every person and every coding agent working in this repository.
 ## What we report
 
 18. **Every number has a source.** A result names the desk, the attacker, the watcher, the case, the view, and the seeds, and can be reproduced with `python -m northline.bench`.
-19. **Observed and inferred stay apart in the write-up too.** State confidence in yardstick terms. Say what a view could not show.
+19. **Report declared statistics only.** A number in a results table is a statistic declared in `northline.stats`, under its declared name, with the count of matches behind it. A new statistic is declared there first.
+20. **Observed and inferred stay apart in the write-up too.** State confidence in yardstick terms. Say what a view could not show.
 
 ## Git
 

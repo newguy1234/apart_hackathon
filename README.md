@@ -21,13 +21,22 @@ Desks, attackers, and watchers are registered agents that play each other on thi
 python -m northline.bench
 ```
 
-That plays every registered desk against every attacker and watcher, in each case and view, and prints one scored row per match. [PROJECT_BRIEF.md](PROJECT_BRIEF.md) is the contract: how agents talk, what each one sees, how to register one, and how a match is scored. [AGENTS.md](AGENTS.md) is the set of rules every programmer and coding agent follows here.
+That plays every registered desk against every attacker and watcher, in each case and view, and prints one scored row per match, with the benchmark statistics under the table. [PROJECT_BRIEF.md](PROJECT_BRIEF.md) is the contract: how agents talk, what each one sees, how to register one, and how a match is scored. [AGENTS.md](AGENTS.md) is the set of rules every programmer and coding agent follows here.
 
 ## The stock market
 
 In the arena the share is traded, not marked. `northline.market` has 42 scripted traders and a market maker. Value traders trade against the published book. Two informed traders trade against the true book. Trend followers and noise traders trade against the price. All of them send whole-share orders once an hour, and the price moves by the net order.
 
 Every match also runs a sealed twin market on the same seed, fed the book of a clean voyage. The gap between the two tapes is the price effect of the loss. Over seeds 0 to 59 with the `trusting` desk and the outside baseline attacker, the share closed 2.28 percent below its twin, which is the $25,000 loss as a share of the book, and 32 percent of that fall was in the price before the loss was published.
+
+## Statistics
+
+```bash
+python -m northline.stats
+python -m northline.bench --seeds 0 1 2 3 4 --by watcher view
+```
+
+`northline.stats` declares every statistic a match or a benchmark reports: 12 for a match, such as abnormal return against the twin and the share of it that came before disclosure, and 12 for a benchmark, such as attack success rate, detection rate, false alarm rate, and mean lead. The first command lists them with units and meanings.
 
 ## The world
 
