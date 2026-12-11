@@ -15,7 +15,10 @@ What is on it:
   names. Each arena sailing is drawn along the shortest sea lane between its ports; a ship
   carrying a booking paid to an account not on file turns red. The arena's timetable sets
   when a ship leaves and arrives; the chart lane is real length, so the ship is drawn the
-  matching share of the way along it.
+  matching share of the way along it. The chart has 42 made-up ports, 173 open-sea lanes
+  checked against the coastline, and 15 canal and strait passages. Twenty-eight
+  background ships on other lines sail round trips between them; they are scenery and are
+  not part of the sealed match.
 - **Voyage** status, the share price against the sealed twin and the true value, and the
   scripted traders' holdings (Mesa agents).
 - **Desk** tab: bookings and payees, watcher judgements, seats, and the message bus.

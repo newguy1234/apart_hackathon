@@ -84,7 +84,7 @@ def _chart_svg() -> str:
 
 def _fleet_svg(model: NorthlineModel) -> str:
     """The part of the map that moves: routes in use, ships, and ports."""
-    out = []
+    out = [_traffic_svg(model.live.tick), _other_ports_svg({port.name for port in model.ports})]
     for ship in model.ships:
         points = ship.route.points
         sailed_to = ship.route.position(ship.fraction)[:2]
@@ -142,6 +142,34 @@ def _fleet_svg(model: NorthlineModel) -> str:
     )
 
 
+def _traffic_svg(hour: int) -> str:
+    """Other lines' ships, drawn small and muted so the match's own two ships stand out."""
+    out = []
+    for ship in sea.traffic(hour):
+        tip = html.escape(f"{ship['vessel']} (background traffic): {ship['origin']} to {ship['dest']}.")
+        out.append(
+            f'<g transform="translate({_x(ship["lon"]):.1f},{_y(ship["lat"]):.1f})"><title>{tip}</title>'
+            f'<path d="M0,-4.5 L3,3.5 L0,2 L-3,3.5 Z" transform="rotate({ship["heading"]:.0f})" '
+            f'fill="{MUTED}" stroke="{OCEAN}" stroke-width="0.6" opacity="0.85"/></g>'
+        )
+    return "".join(out)
+
+
+def _other_ports_svg(skip: set[str]) -> str:
+    """Every port on the chart that the match does not use."""
+    out = []
+    for name, (lon, lat) in sea.PORTS.items():
+        if name in skip:
+            continue
+        out.append(
+            f'<g transform="translate({_x(lon):.1f},{_y(lat):.1f})"><title>{html.escape(name)}</title>'
+            f'<circle r="2.2" fill="{MUTED}" stroke="{OCEAN}" stroke-width="0.8"/>'
+            f'<text x="0" y="9.5" text-anchor="middle" font-size="6.5" fill="{MUTED}" '
+            f'style="paint-order:stroke" stroke="{OCEAN}" stroke-width="1.8">{html.escape(name)}</text></g>'
+        )
+    return "".join(out)
+
+
 def _legend() -> str:
     def swatch(colour: str, label: str) -> str:
         return (
@@ -152,7 +180,8 @@ def _legend() -> str:
 
     return (
         f'<div style="{SMALL};margin-top:8px">'
-        + swatch(SHIP, "Ship at sea")
+        + swatch(SHIP, "This match's ship at sea")
+        + swatch(MUTED, f"Other ports ({len(sea.PORTS)} in all) and background traffic")
         + swatch(ALERT, "Carries a booking paid to an account that is not on file")
         + swatch(WARN, "Port where the gate refused a box")
         + swatch(LANE, "Sea lane")
