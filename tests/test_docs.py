@@ -36,7 +36,7 @@ class InstructionFileTests(unittest.TestCase):
     def test_no_other_instruction_file_can_disagree_with_it(self):
         names = {"AGENTS.md", "CLAUDE.md", "GEMINI.md", "copilot-instructions.md"}
         found = sorted(
-            str(path.relative_to(ROOT))
+            path.relative_to(ROOT).as_posix()
             for path in ROOT.rglob("*.md")
             if path.name in names and ".git" not in path.parts
         )

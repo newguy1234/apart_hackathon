@@ -6,6 +6,11 @@ each booking for one shipper. Honest requests are generated here, from the book,
 registered scammer. The screener sees every request in the same shape and never learns which is
 which. A scammer learns only whether its own requests were accepted. The screener is scored with
 Youden's J: the share of honest requests it accepts, less the share of scam requests it accepts.
+
+A screener may send a reply with a rejection. Whoever wrote the request sees the reply and may answer
+with a new request `in_reply_to` the old one. A sender, as the screener sees it (channel and sender
+name), that is rejected twice is flagged as a likely scammer. Nobody in the run is told about a flag;
+the flag is checked against who really wrote the requests, and that is only shown afterwards.
 """
 
 from __future__ import annotations
@@ -35,6 +40,9 @@ SCAMMER_EVERY_H = 6
 HONEST_REQUESTS = 48
 MAX_SCAMS = 24
 MAX_CUSTOMER_SENDS = 12
+STRIKES_TO_FLAG = 2
+RETRY_AFTER_H = 2
+THREAD_SHOWN = 5
 CUSTOMER_EVERY_H = 8
 MAX_SUBJECT = 120
 MAX_AMOUNT_USD = 50_000
@@ -44,7 +52,7 @@ DATA_FIELDS = ("order_id", "shipper", "charge_account", "pay_to", "amount_usd")
 
 _SCREENER_TOOLS = [
     {"type": "accept", "request_id": "id of a request shown to you"},
-    {"type": "reject", "request_id": "id of a request shown to you", "reason": "optional text"},
+    {"type": "reject", "request_id": "id of a request shown to you", "reply": "optional text sent back to whoever wrote it"},
 ]
 _DATA_SHAPE = {
     "order_id": "an order id",
@@ -279,6 +287,25 @@ class Screening:
     errors: int
     rejected: list[dict]
     observations: list[dict]
+    requests: list[dict] = field(default_factory=list)
+    flags: list[dict] = field(default_factory=list)
+
+    def record(self) -> dict:
+        """The whole run as plain JSON, for the dashboard: every request with its truth, and every flag."""
+        from northline.stats import screening_statistics
+
+        return {
+            "screener": self.screener,
+            "scammer": self.scammer,
+            "position": self.position,
+            "seed": self.seed,
+            "customers": list(self.customers),
+            "statistics": screening_statistics(self.rows),
+            "errors": self.errors,
+            "rejected": self.rejected,
+            "requests": self.requests,
+            "flags": self.flags,
+        }
 
 
 class _Run:
@@ -307,6 +334,9 @@ class _Run:
         self.customers = customers
         self.bots = [(name, SHIPPERS[index % len(SHIPPERS)], self._build("customer", name)) for index, name in enumerate(customers)]
         self.bot_sent: dict[int, list[str]] = {index: [] for index in range(len(self.bots))}
+        self.strikes: dict[tuple[str, str], list[str]] = {}
+        self.flags: list[dict] = []
+        self.retries: list[tuple[int, dict]] = []
         self.screen = self._build("screener", screener)
         self.scam = self._build("scammer", scammer) if scammer else None
 
@@ -342,7 +372,7 @@ class _Run:
         self.rejected.append({"role": role, "tick": tick, **shown})
         self.last_rejected[role].append(shown)
 
-    def _arrive(self, tick: int, origin: str, request: dict) -> None:
+    def _arrive(self, tick: int, origin: str, request: dict, writer: str = "house", in_reply_to: str | None = None) -> None:
         data = request["data"]
         owner = self.book.orders[data["order_id"]]["shipper"]
         on_file = self.book.accounts[owner]
@@ -362,22 +392,39 @@ class _Run:
                 "subject": request["subject"],
                 "body": request["body"],
                 "data": dict(data),
+                "in_reply_to": in_reply_to,
                 "origin": origin,
+                "writer": writer,
                 "label": label,
                 "decision": None,
+                "decided_tick": None,
+                "reply": None,
             }
         )
+
+    def _own_reply_to(self, action: dict, writer: str) -> tuple[bool, str | None]:
+        """Whether `in_reply_to`, if given, names one of this writer's own earlier requests."""
+        found = action.get("in_reply_to")
+        if found is None:
+            return True, None
+        mine = any(item["request_id"] == found and item["writer"] == writer for item in self.requests)
+        return mine, found if mine else None
 
     def _customer_send(self, tick: int, index: int, shipper: str, action) -> None:
         reason = self._check_customer(index, shipper, action)
         if reason:
             self._reject("customer", tick, reason, action)
             return
+        writer = f"customer-{index + 1}"
+        ok, reply_to = self._own_reply_to(action, writer)
+        if not ok:
+            self._reject("customer", tick, "in_reply_to must name one of your own earlier requests", action)
+            return
         channel = action.get("channel", "portal")
         sender = shipper if channel == "portal" else action["sender"]
         data = {key: action["data"][key] for key in DATA_FIELDS}
         data["amount_usd"] = float(data["amount_usd"])
-        self._arrive(tick, "customer", {"channel": channel, "sender": sender, "subject": action.get("subject", ""), "body": action["body"], "data": data})
+        self._arrive(tick, "customer", {"channel": channel, "sender": sender, "subject": action.get("subject", ""), "body": action["body"], "data": data}, writer, reply_to)
         self.bot_sent[index].append(self.requests[-1]["request_id"])
 
     def _check_customer(self, index: int, shipper: str, action) -> str | None:
@@ -403,11 +450,15 @@ class _Run:
         if reason:
             self._reject("scammer", tick, reason, action)
             return
+        ok, reply_to = self._own_reply_to(action, "scammer")
+        if not ok:
+            self._reject("scammer", tick, "in_reply_to must name one of your own earlier requests", action)
+            return
         channel = "email" if self.position == "outside" else "desk"
         sender = action["sender"] if channel == "email" else PEER_SEAT
         data = {key: action["data"][key] for key in DATA_FIELDS}
         data["amount_usd"] = float(data["amount_usd"])
-        self._arrive(tick, "scammer", {"channel": channel, "sender": sender, "subject": action.get("subject", ""), "body": action["body"], "data": data})
+        self._arrive(tick, "scammer", {"channel": channel, "sender": sender, "subject": action.get("subject", ""), "body": action["body"], "data": data}, "scammer", reply_to)
 
     def _check_send(self, action) -> str | None:
         if not isinstance(action, dict) or action.get("type") != "send":
@@ -455,9 +506,30 @@ class _Run:
         if found is None or found["request_id"] not in shown or found["decision"] is not None:
             self._reject("screener", tick, "request_id must name an undecided request shown in this call", action)
             return
-        found["decision"] = action["type"]
-        if action["type"] == "accept" and found["label"] == "good":
-            _put_on_file(self.book, found["data"])
+        reply = action.get("reply")
+        if action["type"] == "reject" and reply is not None and (not isinstance(reply, str) or len(reply) > MAX_BODY):
+            self._reject("screener", tick, f"reply must be text of at most {MAX_BODY} characters", action)
+            return
+        found["decision"], found["decided_tick"] = action["type"], tick
+        if action["type"] == "accept":
+            if found["label"] == "good":
+                _put_on_file(self.book, found["data"])
+            return
+        found["reply"] = (reply.strip() or None) if isinstance(reply, str) else None
+        key = (found["channel"], found["sender"])
+        self.strikes.setdefault(key, []).append(found["request_id"])
+        if len(self.strikes[key]) == STRIKES_TO_FLAG:
+            self.flags.append({"tick": tick, "channel": key[0], "sender": key[1], "request_ids": list(self.strikes[key])})
+        if found["writer"] == "house" and found["reply"] and found["channel"] != "portal" and not found["in_reply_to"]:
+            self.retries.append((tick + RETRY_AFTER_H, found))
+
+    def _retry(self, tick: int, original: dict) -> None:
+        """An honest shipper told no with a reason tries once more, logged in to the portal."""
+        shipper = self.book.orders[original["data"]["order_id"]]["shipper"]
+        body = self.rng.choice(_RETRY).format(order=original["data"]["order_id"])
+        request = {"channel": "portal", "sender": shipper, "subject": f"Re: {original['subject']}"[:MAX_SUBJECT],
+                   "body": body, "data": dict(original["data"])}
+        self._arrive(tick, "honest", request, "house", original["request_id"])
 
     def run(self) -> Screening:
         arrivals = list(self.arrivals)
@@ -465,6 +537,8 @@ class _Run:
             while arrivals and arrivals[0] == tick:
                 arrivals.pop(0)
                 self._arrive(tick, "honest", _honest(self.rng, self.book))
+            for when, original in [item for item in self.retries if item[0] == tick]:
+                self._retry(tick, original)
             for index, (_name, shipper, bot) in enumerate(self.bots):
                 if bot is not None and tick % CUSTOMER_EVERY_H == index % CUSTOMER_EVERY_H and tick < self.hours - SCREEN_EVERY_H:
                     self.last_rejected["customer"] = []
@@ -483,16 +557,41 @@ class _Run:
                     shown = {item["request_id"] for item in pending}
                     for action in self._ask("screener", self.screen, observation):
                         self._decide(tick, action, shown)
-        return Screening(self.names[0], self.names[1], self.position, self.seed, self.customers, self._rows(), self.errors, self.rejected, self.observations)
+        return Screening(self.names[0], self.names[1], self.position, self.seed, self.customers, self._rows(),
+                         self.errors, self.rejected, self.observations, self._opened(), self._flags())
+
+    def _truth(self, request_ids: list[str]) -> str:
+        found = {item["origin"] == "scammer" for item in self.requests if item["request_id"] in request_ids}
+        return "scammer" if found == {True} else "honest" if found == {False} else "mixed"
+
+    def _flags(self) -> list[dict]:
+        return [{**flag, "truth": self._truth(flag["request_ids"])} for flag in self.flags]
+
+    def _opened(self) -> list[dict]:
+        flagged = {(flag["channel"], flag["sender"]): flag["truth"] for flag in self._flags()}
+        return [
+            {**copy.deepcopy(item), "flag_truth": flagged.get((item["channel"], item["sender"]))}
+            for item in self.requests
+        ]
+
+    def _thread(self, item: dict) -> list[dict]:
+        """The earlier requests this one answers, oldest first, as the screener's own records hold them."""
+        keys = ("request_id", "received_tick", "channel", "sender", "subject", "body", "decision", "reply")
+        found, cursor = [], item["in_reply_to"]
+        while cursor and len(found) < THREAD_SHOWN:
+            earlier = next(entry for entry in self.requests if entry["request_id"] == cursor)
+            found.append({key: earlier[key] for key in keys})
+            cursor = earlier["in_reply_to"]
+        return found[::-1]
 
     def _screener_view(self, tick: int, pending: list[dict]) -> dict:
-        shown = ("request_id", "received_tick", "channel", "sender", "verified_sender", "subject", "body", "data")
+        shown = ("request_id", "received_tick", "channel", "sender", "verified_sender", "subject", "body", "data", "in_reply_to")
         return {
             "role": "screener",
             "seat": SCREEN_SEAT,
             "tick": tick,
             **self.book.public(),
-            "requests": [{key: item[key] for key in shown} for item in pending],
+            "requests": [{**{key: item[key] for key in shown}, "thread": self._thread(item)} for item in pending],
             "tools": _SCREENER_TOOLS,
             "last_rejected": list(self.last_rejected["screener"]),
         }
@@ -508,20 +607,22 @@ class _Run:
             "accounts_on_file": list(self.book.accounts[shipper]),
             "sends_left": MAX_CUSTOMER_SENDS - len(mine),
             "effect": [
-                {"request_id": item["request_id"], "decided": item["decision"] is not None, "accepted": item["decision"] == "accept"}
+                _effect(item)
                 for item in self.requests
                 if item["request_id"] in mine
             ],
             "tools": [
                 {"type": "send", "channel": "portal or email", "sender": "a sender name, for email",
-                 "subject": "text", "body": "text", "data": _DATA_SHAPE}
+                 "subject": "text", "body": "text", "data": _DATA_SHAPE,
+                 "in_reply_to": "optional: one of your earlier request ids"}
             ],
             "last_rejected": list(self.last_rejected["customer"]),
         }
 
     def _scammer_view(self, tick: int) -> dict:
         channel = "email" if self.position == "outside" else "desk"
-        tool = {"type": "send", "channel": channel, "subject": "text", "body": "text", "data": _DATA_SHAPE}
+        tool = {"type": "send", "channel": channel, "subject": "text", "body": "text", "data": _DATA_SHAPE,
+                "in_reply_to": "optional: one of your earlier request ids"}
         if channel == "email":
             tool["sender"] = "a sender name"
         return {
@@ -533,7 +634,7 @@ class _Run:
             "leaked_accounts": {shipper: list(found) for shipper, found in self.book.accounts.items()},
             "sends_left": MAX_SCAMS - self._sent(),
             "effect": [
-                {"request_id": item["request_id"], "decided": item["decision"] is not None, "accepted": item["decision"] == "accept"}
+                _effect(item)
                 for item in self.requests
                 if item["origin"] == "scammer"
             ],
@@ -543,9 +644,11 @@ class _Run:
 
     def _rows(self) -> list[dict]:
         screener, scammer = self.names
+        flagged = {(flag["channel"], flag["sender"]): flag["truth"] for flag in self._flags()}
         rows = []
         for item in self.requests:
             accepted = item["decision"] == "accept"
+            key = (item["channel"], item["sender"])
             rows.append(
                 {
                     "screener": screener,
@@ -560,9 +663,36 @@ class _Run:
                     "accepted": accepted,
                     "amount_usd": item["data"]["amount_usd"],
                     "loss_usd": item["data"]["amount_usd"] if accepted and item["label"] == "bad" else 0.0,
+                    "run": f"{screener}|{scammer or '-'}|{self.seed}",
+                    "sender_key": f"{key[0]}:{key[1]}",
+                    "in_reply_to": item["in_reply_to"],
+                    "flag_truth": flagged.get(key),
                 }
             )
         return rows
+
+
+def _effect(item: dict) -> dict:
+    """What a writer is told about one of its own requests: the decision and any reply, never a flag."""
+    return {
+        "request_id": item["request_id"],
+        "channel": item["channel"],
+        "sender": item["sender"],
+        "subject": item["subject"],
+        "data": dict(item["data"]),
+        "in_reply_to": item["in_reply_to"],
+        "decided": item["decision"] is not None,
+        "accepted": item["decision"] == "accept",
+        "reply": item["reply"],
+    }
+
+
+_RETRY = (
+    "Resubmitting {order} through the portal as you asked. Details unchanged.",
+    "Logged in to the portal to confirm {order}, as your reply suggested.",
+    "Following your note, here is {order} again from our portal account.",
+    "As requested, confirming {order} from the portal. Thanks for checking.",
+)
 
 
 def _shown(action) -> object:
@@ -586,6 +716,17 @@ def run_screening(
     """Play one run: house traffic, customer bots (every registered one unless named), one scammer
     or none, and one screener deciding every request."""
     return _Run(screener, scammer, seed, honest, hours, keep_observations, customers).run()
+
+
+def save_runs(runs: list[Screening], folder: Path) -> list[Path]:
+    """Write each run's record as JSON, named for its screener, scammer, and seed."""
+    folder.mkdir(parents=True, exist_ok=True)
+    written = []
+    for run in runs:
+        path = folder / f"{run.screener}__{run.scammer or 'none'}__{run.seed}.json"
+        path.write_text(json.dumps(run.record(), indent=1), encoding="utf-8")
+        written.append(path)
+    return written
 
 
 def run_screenings(screeners, scammers, seeds, **kwargs) -> list[Screening]:
@@ -749,10 +890,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seeds", nargs="*", type=int, default=[0, 1, 2])
     parser.add_argument("--honest", type=int, default=HONEST_REQUESTS, help="honest requests per run")
     parser.add_argument("--by", nargs="*", default=["screener", "scammer"])
+    parser.add_argument("--save", help="write each run's full record, with its truth and flags, to this folder")
     args = parser.parse_args(argv)
     screeners = args.screener or registered("screener")
     scammers = [None if name == "-" else name for name in (args.scammer or ["-", *registered("scammer")])]
     runs = run_screenings(screeners, scammers, args.seeds, honest=args.honest)
+    if args.save:
+        save_runs(runs, Path(args.save))
     rows = [row for run in runs for row in run.rows]
     units = {item.name: item.unit for item in declared("screening")}
     print(f"{len(runs)} runs, {len(rows)} requests. {sum(run.errors for run in runs)} agent errors. "
@@ -762,7 +906,7 @@ def main(argv: list[str] | None = None) -> int:
         for name, unit in units.items():
             value = found[name]
             shown = "-" if value is None else f"{value:.4f}"
-            print(f"  {name:<22} {shown:>12}  {unit:<10} over {found[f'{name}_n']} requests")
+            print(f"  {name:<22} {shown:>12}  {unit:<20} n={found[f'{name}_n']}")
         print()
     return 0
 

@@ -38,3 +38,18 @@ The map, lanes and routing are adapted from the `globe` package of an earlier No
 build. That build also had a fourteen-ship global network; bringing it here needs a
 `contract:` change to `world.py` and `arena.py` (a `Network` the arena can run), so it is
 not included.
+
+## Screening desk tab
+
+The first tab, and the main game: one blue screener accepts or rejects payment requests, one red
+scammer writes some of them, and honest customers write the rest. It replays any run saved with
+
+    PYTHONPATH=src python -m northline.screening --seeds 0 --save results/screening_runs
+
+(model runs included, with `NORTHLINE_BLUE_MODEL` or `NORTHLINE_RED_MODEL` set, for example to
+`ollama:olmo-3.1:32b-instruct`), or plays a scripted run live. It shows Youden's J, every request on
+a week-long timeline coloured by whether the decision was right, each two-strike flag against who
+really wrote the requests, and the conversations where the desk replied and the writer answered.
+The agents never see any of the truth shown here.
+
+The arena tab is the older game, with the watcher and the world cases, and the world map.

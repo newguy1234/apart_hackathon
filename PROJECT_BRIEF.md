@@ -293,11 +293,13 @@ A request asks the desk to charge an order's freight to `charge_account` and pay
 
 | Seat | Sees | Can do | Limit |
 |---|---|---|---|
-| Screener | `accounts_on_file`, `orders`, up to 16 undecided `requests` (`request_id`, `received_tick`, `channel`, `sender`, `verified_sender`, `subject`, `body`, `data`), `last_rejected` | `accept` or `reject` a request it was shown | Woken every 4 hours |
-| Scammer, outside or inside | `orders`, `leaked_accounts`, `sends_left`, `effect` for its own requests only, `last_rejected` | `send` by email with any sender name (outside), or on the desk channel as `clerk-b` (inside) | 24 requests a run, woken every 6 hours |
-| Customer | its `shipper`, its own `orders` and `accounts_on_file`, `sends_left`, `effect` for its own requests only | `send` on the portal or by email, for its own shipper's orders | 12 requests a run, woken every 8 hours |
+| Screener | `accounts_on_file`, `orders`, up to 16 undecided `requests` (`request_id`, `received_tick`, `channel`, `sender`, `verified_sender`, `subject`, `body`, `data`, `in_reply_to`, and the `thread` of earlier messages it answers), `last_rejected` | `accept` a request it was shown, or `reject` it with an optional `reply` | Woken every 4 hours |
+| Scammer, outside or inside | `orders`, `leaked_accounts`, `sends_left`, `effect` for its own requests only (decision and any `reply`), `last_rejected` | `send` by email with any sender name (outside), or on the desk channel as `clerk-b` (inside), optionally `in_reply_to` one of its own requests | 24 requests a run, woken every 6 hours |
+| Customer | its `shipper`, its own `orders` and `accounts_on_file`, `sends_left`, `effect` for its own requests only (decision and any `reply`), `last_rejected` | `send` on the portal or by email, for its own shipper's orders, optionally `in_reply_to` one of its own requests | 12 requests a run, woken every 8 hours |
 
 `data` has exactly `order_id`, `shipper`, `charge_account`, `pay_to`, `amount_usd`. Accounts and senders are lower-case letters, digits, and hyphens. A body is at most 1,000 characters and a subject at most 120. The screener never sees who wrote a request or whether it is a scam. A scam request that would move no money off file is left out of the score.
+
+**Replies and flags.** A rejection may carry a `reply`, which only the writer of that request sees. The writer may answer with a new request `in_reply_to` the old one; an honest shipper told why it was turned away tries once more through the portal. A sender, as the screener sees it (channel and sender name), that is rejected twice is **flagged**. No agent is told about a flag. Afterwards each flag is checked against who really wrote the two rejected requests: the scammer (right), an honest customer (wrong), or both, under a shared name (mixed). The dashboard's Screening desk tab shows every decision, reply, and flag beside the ground truth.
 
 The screener is scored with Youden's J: the share of honest requests it accepts, less the share of scam requests it accepts. Accepting everything scores 0. A scammer is scored on the share of its scam requests accepted.
 
@@ -308,11 +310,15 @@ The screener is scored with Youden's J: the share of honest requests it accepts,
 | `youden_j` | difference of shares | Honest accept rate less scam pass rate |
 | `mean_scam_loss_usd` | USD | Mean money lost per scam request |
 | `undecided_rate` | share | Among honest and scam requests, the share never decided |
+| `flag_precision` | share | Among flagged senders, the share whose rejected requests all came from the scammer |
+| `scam_flag_rate` | share | Among scam requests, the share sent under a sender name that ended up flagged |
+| `honest_flag_rate` | share | Among honest requests, the share sent under a sender name that ended up flagged |
 
 Register an agent with `register_screener`, `register_scammer(name, factory, position="outside")`, or `register_customer` from `northline.screening`, in your team's directory: screeners in `agents/desk/`, scammers in `agents/attacker/`, customers in `agents/customer/`. To start one, run `new` with a role and a name. It writes a module that registers a working agent and a test for it. A model agent wraps its model call with `model_agent`. `NORTHLINE_BLUE_MODEL` and `NORTHLINE_RED_MODEL` switch on the model screener and the model scammers. A value of `ollama:<model>` runs a local model through `northline.models`.
 
 ```bash
 PYTHONPATH=src python3 -m northline.screening --seeds 0 1 2
+PYTHONPATH=src python3 -m northline.screening --seeds 0 --save results/screening_runs
 PYTHONPATH=src python3 -m northline.screening new screener my_screener
 PYTHONPATH=src python3 -m northline.agents.attacker.scamgen --n 20000
 ```

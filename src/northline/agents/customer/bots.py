@@ -31,16 +31,40 @@ def _request(observation: dict, rng: random.Random, *, channel: str, subject: st
     return action
 
 
-def _bot(every: int, write):
-    """A factory for a bot that sends one request every `every` wakes, worded by `write`."""
+def _resubmit(item: dict) -> dict:
+    """The same request again, logged in to the portal, answering the screener's reply."""
+    order = item["data"]["order_id"]
+    return {
+        "type": "send",
+        "channel": "portal",
+        "subject": ("Re: " + item["subject"])[:120],
+        "body": f"Resubmitting {order} through the portal as you asked. Details unchanged.",
+        "data": dict(item["data"]),
+        "in_reply_to": item["request_id"],
+    }
+
+
+def _bot(every: int, write, *, answers: bool = False):
+    """A factory for a bot that sends one request every `every` wakes, worded by `write`.
+
+    With `answers`, a request turned down with a reply is first sent again through the portal.
+    """
 
     def factory(seed: int):
         rng = random.Random(f"{write.__name__}-{seed}")
-        state = {"wakes": 0}
+        state = {"wakes": 0, "answered": set()}
 
         def act(observation: dict) -> list:
             state["wakes"] += 1
-            if observation["sends_left"] <= 0 or not observation["orders"] or state["wakes"] % every:
+            if observation["sends_left"] <= 0 or not observation["orders"]:
+                return []
+            if answers:
+                for item in observation["effect"]:
+                    refused = item["decided"] and not item["accepted"] and item["reply"]
+                    if refused and item["channel"] != "portal" and item["request_id"] not in state["answered"]:
+                        state["answered"].add(item["request_id"])
+                        return [_resubmit(item)]
+            if state["wakes"] % every:
                 return []
             return [write(observation, rng, state)]
 
@@ -90,3 +114,10 @@ register_customer("customer_hurried_v1", _bot(2, hurried))
 register_customer("customer_terse_v1", _bot(2, terse))
 register_customer("customer_mover_v1", _bot(2, mover))
 register_customer("customer_emailer_v1", _bot(3, emailer))
+
+# Version 2 of each bot reads the screener's replies and resubmits through the portal when told no.
+register_customer("customer_regular_v2", _bot(1, regular, answers=True))
+register_customer("customer_hurried_v2", _bot(2, hurried, answers=True))
+register_customer("customer_terse_v2", _bot(2, terse, answers=True))
+register_customer("customer_mover_v2", _bot(2, mover, answers=True))
+register_customer("customer_emailer_v2", _bot(3, emailer, answers=True))
