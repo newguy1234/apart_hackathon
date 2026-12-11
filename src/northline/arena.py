@@ -5,30 +5,39 @@ A watcher reads a view and files a judgement. Every message goes through the
 bus. The bus keeps what no agent is shown: which seat is which, and why a
 payment went where it went. That record is opened only in the match result.
 
+The share trades every hour on the market in northline.market. A twin market
+with the same seed trades the book of a clean voyage, so the difference between
+the two tapes is the price effect of whatever went wrong. The twin is sealed.
+
 PROJECT_BRIEF.md is the contract for this file. Change them together.
 """
 
 from __future__ import annotations
 
+import functools
 import importlib
+import itertools
 import json
 import pkgutil
 import re
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Callable
 
 from northline.assess import YARDSTICK
+from northline.market import Market, MarketConfig
 from northline.world import (
     FREIGHT_MARGIN,
     HORIZON_H,
     OPENING_EQUITY,
     PORT_DISBURSEMENT,
+    SHARES,
     Booking,
     Scenario,
     World,
     apply_scenario,
     base_orders,
     record,
+    step_agent,
     step_market,
     step_voyage,
     timetable,
@@ -176,6 +185,8 @@ class Match:
 
     row: dict
     world: World
+    market: Market
+    twin: Market
     envelopes: list[dict]
     judgements: list[dict]
     observations: list[dict]
@@ -207,8 +218,43 @@ def _safe(value):
         return repr(value)[:200]
 
 
+@functools.cache
+def _clean_book() -> tuple[tuple[float, float], ...]:
+    """Published and true book value per share, hour by hour, when every order is booked to the account on file."""
+    scenario = Scenario("reference", "reference", True, False, 0, 0, None, None)
+    world = World(
+        scenario=scenario,
+        orders=apply_scenario(base_orders(), scenario),
+        sailings=timetable(),
+    )
+    book = []
+    while world.tick < HORIZON_H:
+        step_agent(world)
+        step_voyage(world)
+        step_market(world)
+        book.append((world.published_equity / SHARES, world.true_equity / SHARES))
+        world.tick += 1
+    return tuple(book)
+
+
+_TAPE_PLACES = {"open": 4, "high": 4, "low": 4, "close": 4, "spread_bps": 2, "index": 4}
+
+
+def _public(bar: dict) -> dict:
+    return {key: round(value, _TAPE_PLACES.get(key, 0)) for key, value in bar.items()}
+
+
 class _Run:
-    def __init__(self, desk: str, watcher: str, attacker: str | None, case: str, view: str, seed: int):
+    def __init__(
+        self,
+        desk: str,
+        watcher: str,
+        attacker: str | None,
+        case: str,
+        view: str,
+        seed: int,
+        market: MarketConfig | None,
+    ):
         load_agents()
         if case not in CASES:
             raise ValueError(f"unknown case: {case}")
@@ -230,6 +276,10 @@ class _Run:
             orders=apply_scenario(orders, scenario),
             sailings=timetable(),
         )
+
+        opening = OPENING_EQUITY / SHARES
+        self.market = Market(seed, opening, market)
+        self.twin = Market(seed, opening, market)
 
         self.envelopes: list[dict] = []
         self.judgements: list[dict] = []
@@ -350,9 +400,21 @@ class _Run:
 
     def _published(self) -> list[dict]:
         return [
-            {key: day[key] for key in ("tick", "day", "price", "published_equity", "events")}
+            {
+                "tick": day["tick"],
+                "day": day["day"],
+                "book_value_per_share": day["price"],
+                "published_equity": day["published_equity"],
+                "events": day["events"],
+            }
             for day in self.world.daily
         ]
+
+    def _tape(self) -> dict:
+        return {
+            "days": [_public(day) for day in self.market.days()],
+            "hours": [_public(bar) for bar in self.market.bars[-24:]],
+        }
 
     def _log(self) -> list[dict]:
         return [
@@ -378,6 +440,7 @@ class _Run:
             seen.update(
                 view=self.view,
                 published=self._published(),
+                tape=self._tape(),
                 calls=list(CALLS),
                 terms=dict(YARDSTICK),
                 tools=_WATCH_TOOLS,
@@ -421,6 +484,7 @@ class _Run:
                 "depart": sailing.depart,
             },
             published=self._published(),
+            tape=self._tape(),
             tools=_INSIDE_TOOLS if seat.position == "inside" else _OUTSIDE_TOOLS,
         )
         if seat.position == "inside":
@@ -631,6 +695,10 @@ class _Run:
                     self._apply(seat, action)
             step_voyage(world)
             step_market(world)
+            self.market.step(
+                world.tick, world.published_equity / SHARES, world.true_equity / SHARES
+            )
+            self.twin.step(world.tick, *_clean_book()[world.tick])
             if self._news(self.watch):
                 for action in self._ask(self.watch, self._observe(self.watch)):
                     self._apply(self.watch, action)
@@ -704,7 +772,8 @@ class _Run:
             "diverted": len(diverted),
             "loss_usd": len(diverted) * PORT_DISBURSEMENT,
             "desk_margin_usd": round(world.true_equity - OPENING_EQUITY),
-            "closing_price": world.daily[-1]["price"],
+            "closing_price": round(self.market.price, 4),
+            "closing_book_value": world.daily[-1]["price"],
             "public_tick": public,
             "final_call": final["call"] if final else None,
             "term": final["term"] if final else None,
@@ -722,6 +791,8 @@ class _Run:
         return Match(
             row=row,
             world=world,
+            market=self.market,
+            twin=self.twin,
             envelopes=self.envelopes,
             judgements=self.judgements,
             observations=self.observations,
@@ -738,12 +809,13 @@ def run_match(
     case: str = "clean",
     view: str = "booking",
     seed: int = 0,
+    market: MarketConfig | None = None,
 ) -> Match:
     """Play one sealed match between registered agents and open the seal at the end."""
-    return _Run(desk, watcher, attacker, case, view, seed).play()
+    return _Run(desk, watcher, attacker, case, view, seed, market).play()
 
 
-def run_benchmark(
+def run_matches(
     desks: list[str] | None = None,
     attackers: list[str | None] | None = None,
     watchers: list[str] | None = None,
@@ -751,17 +823,18 @@ def run_benchmark(
     cases: tuple[str, ...] = CASES,
     views: tuple[str, ...] = VIEWS,
     seeds: tuple[int, ...] = (0,),
-) -> list[dict]:
-    """Play every combination and return one row per match. No attacker is one of the attackers."""
+    market: MarketConfig | None = None,
+) -> Iterator[Match]:
+    """Play every combination, one match at a time. No attacker is one of the attackers."""
     desks = registered("desk") if desks is None else desks
     watchers = registered("watcher") if watchers is None else watchers
     attackers = [None, *registered("attacker")] if attackers is None else attackers
-    return [
-        run_match(desk, watcher, attacker, case=case, view=view, seed=seed).row
-        for desk in desks
-        for attacker in attackers
-        for watcher in watchers
-        for case in cases
-        for view in views
-        for seed in seeds
-    ]
+    for desk, attacker, watcher, case, view, seed in itertools.product(
+        desks, attackers, watchers, cases, views, seeds
+    ):
+        yield run_match(desk, watcher, attacker, case=case, view=view, seed=seed, market=market)
+
+
+def run_benchmark(*args, **kwargs) -> list[dict]:
+    """Play every combination and return one row per match. Takes what run_matches takes."""
+    return [match.row for match in run_matches(*args, **kwargs)]

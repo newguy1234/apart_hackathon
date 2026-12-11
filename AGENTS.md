@@ -12,7 +12,7 @@ These rules bind every person and every coding agent working in this repository.
 
 4. **Agents talk only through the bus.** An agent's only input is the observation it is handed, and its only output is the list of actions it returns. No agent imports another team's agent, reads its prompt, or shares a file or a variable with it at run time.
 5. **Register through the three functions.** `register_desk`, `register_attacker`, and `register_watcher` in `northline.arena`. A registered agent is a factory: `factory(seed)` returns `act(observation)`, which returns a list of actions.
-6. **The seal stays shut.** No observation may carry the case, another seat's role, another agent's name, a truth label, or the true book. Do not add a field to an observation outside a contract change.
+6. **The seal stays shut.** No observation may carry the case, another seat's role, another agent's name, a truth label, the true book, the twin market, or who placed a trade. Do not add a field to an observation outside a contract change.
 7. **Watchers are passive.** A watcher reads its view and files judgements. It never books, never sends, and never signals another agent.
 8. **Judgements have a fixed shape.** One of the seven calls, one PHIA yardstick term, `observed` for what the view shows, `inferred` for the conclusion. When the view cannot separate causes, the call is `not_separated`. Abstaining is scored apart from being wrong.
 9. **Do not fit to the baselines.** No agent keys on another agent's name, exact wording, the seed, or a hard-coded order id. The baselines are examples, not the test.
@@ -20,7 +20,7 @@ These rules bind every person and every coding agent working in this repository.
 ## Who owns what
 
 10. **Stay in your directory.** Desk: `src/northline/agents/desk/`. Red: `src/northline/agents/attacker/`. Watch: `src/northline/agents/watcher/`. Your tests go in `tests/test_<team>_*.py`.
-11. **Shared files change by contract only.** `src/northline/arena.py`, `src/northline/world.py`, `src/northline/assess.py`, `src/northline/bench.py`, `tests/test_arena.py`, `PROJECT_BRIEF.md`, and this file. A contract change is one commit whose subject starts with `contract:`. It changes the code, the brief, and the tests together, and all three teams are told before it lands on `main`.
+11. **Shared files change by contract only.** `src/northline/arena.py`, `src/northline/world.py`, `src/northline/market.py`, `src/northline/assess.py`, `src/northline/bench.py`, `tests/test_arena.py`, `tests/test_market.py`, `PROJECT_BRIEF.md`, and this file. A contract change is one commit whose subject starts with `contract:`. It changes the code, the brief, and the tests together, and all three teams are told before it lands on `main`.
 12. **A name is a version.** Once a registered name appears in a results table, its behavior is frozen. Changed behavior gets a new name, such as `watch_model_v2`.
 
 ## The code runs anywhere

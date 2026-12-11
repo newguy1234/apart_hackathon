@@ -16,6 +16,7 @@ from northline.arena import (
     run_benchmark,
     run_match,
 )
+from northline.market import MarketConfig
 
 
 def _book_all(payee_for):
@@ -259,6 +260,53 @@ class SealTests(unittest.TestCase):
             self.assertIn(judgement["call"], CALLS)
             self.assertTrue(judgement["observed"])
             self.assertTrue(judgement["inferred"])
+
+
+class MarketTests(unittest.TestCase):
+    def test_the_share_trades_every_hour_and_a_clean_voyage_trades_like_the_twin(self):
+        match = run_match("baseline", "baseline")
+        self.assertEqual(len(match.market.bars), 336)
+        self.assertEqual(match.market.bars, match.twin.bars)
+        self.assertEqual(match.row["closing_price"], round(match.twin.price, 4))
+        self.assertEqual(match.row["closing_book_value"], 109.6)
+
+    def test_a_diverted_payment_reaches_the_tape_before_it_is_published(self):
+        match = run_match("trusting", "baseline", "baseline_outside")
+        closes = [(bar["close"], twin["close"]) for bar, twin in zip(match.market.bars, match.twin.bars)]
+        paid, public = 246, match.row["public_tick"]
+        self.assertTrue(all(price == clean for price, clean in closes[:paid]))
+        self.assertTrue(all(price < clean for price, clean in closes[paid + 1 : public]))
+        self.assertLess(match.row["closing_price"], round(match.twin.price, 4))
+
+    def test_with_no_informed_trader_the_tape_moves_only_once_the_loss_is_published(self):
+        match = run_match(
+            "trusting", "baseline", "baseline_outside", market=MarketConfig(informed_traders=0)
+        )
+        public = match.row["public_tick"]
+        self.assertEqual(match.market.bars[:public], match.twin.bars[:public])
+        self.assertLess(match.market.price, match.twin.price)
+
+    def test_watchers_and_attackers_are_shown_the_tape_and_the_desk_is_not(self):
+        match = run_match("baseline", "baseline", "baseline_outside", view="market")
+        last = {item["seat"]: item["observation"] for item in match.observations}
+        self.assertNotIn("tape", last[DESK_SEAT])
+        self.assertEqual(len(last[OUTSIDE_SEAT]["tape"]["days"]), 13)
+        tape = last["watch-1"]["tape"]
+        self.assertEqual(len(tape["days"]), 14)
+        self.assertEqual([bar["tick"] for bar in tape["hours"]], list(range(312, 336)))
+        self.assertEqual(tape["days"][-1]["close"], tape["hours"][-1]["close"])
+        self.assertIn("book_value_per_share", last["watch-1"]["published"][-1])
+
+    def test_the_tape_shows_prices_and_volume_and_not_who_traded(self):
+        match = run_match("trusting", "baseline", "baseline_outside", view="full")
+        tape = match.observations[-1]["observation"]["tape"]
+        self.assertEqual(
+            set(tape["hours"][0]), {"tick", "open", "close", "volume", "imbalance", "spread_bps", "index"}
+        )
+        for item in match.observations:
+            text = json.dumps(item["observation"])
+            for sealed in ("twin", "informed", "flows", "wealth"):
+                self.assertNotIn(sealed, text)
 
 
 class HarnessTests(unittest.TestCase):
