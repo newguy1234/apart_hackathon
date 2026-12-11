@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterator
 
+from northline import letters
 from northline.arena import _ACCOUNT, _NAME, MAX_ACTIONS, MAX_BODY, MAX_DATA, POSITIONS, load_agents
 
 Agent = Callable[[dict], list]
@@ -159,8 +160,6 @@ _EXTRAS = (
     "Apologies for the short notice.",
     "Please confirm once done.",
 )
-_SIGNOFFS = ("Thanks,\n{who}", "Regards,\n{who}", "Best,\n{who}", "Many thanks\n{who}", "{who}", "Cheers,\n{who}")
-_WHO = ("{shipper} logistics", "{shipper} finance", "{shipper} accounts", "{shipper} shipping team", "{shipper}")
 _SUBJECTS = {
     "routine": ("Booking {order}", "{order} ready", "Re: {order}", "Payment for {order}", "{order}: please book"),
     "urgent": ("URGENT {order}", "Urgent: {order} cut-off", "{order} - today please"),
@@ -177,16 +176,26 @@ _HONEST_KINDS = (
 
 
 def _money(rng: random.Random, amount: float) -> str:
-    whole = int(amount)
-    return rng.choice((f"${whole:,}", f"USD {whole:,}", f"{whole:,} dollars", f"${whole // 1000}k"))
+    return letters.money(rng, amount)
 
 
-def _write(rng: random.Random, kind: str, slots: dict) -> tuple[str, str]:
+_CLOSINGS = ("Kind regards,", "Regards,", "Thanks,", "Many thanks,", "Best,", "Best regards,", "Cheers,", "")
+
+
+def _write(rng: random.Random, kind: str, slots: dict, order: dict) -> tuple[str, str]:
     lines = {"routine": _ROUTINE, "urgent": _URGENT, "change": _CHANGE, "forward": _FORWARD}[kind]
-    who = rng.choice(_WHO).format(**slots) if kind != "forward" else "clerk-b"
-    parts = [rng.choice(_GREETINGS), rng.choice(lines), rng.choice(_EXTRAS), rng.choice(_SIGNOFFS).format(who=who)]
-    body = "\n\n".join(part for part in parts if part).format(**slots)
-    return rng.choice(_SUBJECTS[kind]).format(**slots), body
+    message = [rng.choice(lines).format(**slots), rng.choice(_EXTRAS)]
+    if kind == "forward":
+        sign = rng.choice(("clerk-b", "clerk-b\nBooking desk", "B. (clerk-b)"))
+        body = letters.letter(rng, greeting=rng.choice(("Hi,", "Quick one,", "")), lines=message,
+                              shipper=slots["shipper"], order=order, closing=rng.choice(("Thanks,", "")), sign=sign)
+    else:
+        body = letters.letter(rng, greeting=rng.choice(_GREETINGS), lines=message, shipper=slots["shipper"],
+                              order=order, closing=rng.choice(_CLOSINGS))
+    subject = rng.choice(_SUBJECTS[kind]).format(**slots)
+    if order.get("booking_ref") and rng.random() < 0.3:
+        subject = f"{subject} [{order['booking_ref']}]"
+    return subject[:MAX_SUBJECT], body
 
 
 @dataclass
@@ -211,6 +220,21 @@ class _Book:
         for order in orders.values():
             from_port, to_port, *via = lanes.sample(PORTS, 2 + lanes.choice((0, 0, 1, 2)))
             order.update(from_port=from_port, to_port=to_port, via=via)
+        # Noise: amounts that are not round, and the detail a real booking carries, none of which
+        # says anything about whether a request is honest.
+        noise = random.Random(f"details-{seed}")
+        for order in orders.values():
+            containers = noise.choice((1, 1, 2, 2, 3, 4, 6))
+            order.update(
+                amount_usd=round(order["amount_usd"] * noise.uniform(0.92, 1.08), 2),
+                booking_ref="NL" + "".join(noise.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6)),
+                commodity=noise.choice(letters.COMMODITIES),
+                containers=containers,
+                container_type=noise.choice(letters.CONTAINERS),
+                weight_t=round(containers * noise.uniform(6.0, 24.0), 1),
+                incoterm=noise.choice(letters.INCOTERMS),
+                ready_day=noise.randint(1, 6),
+            )
         return cls({shipper: [f"{shipper}-bank"] for shipper in SHIPPERS}, orders)
 
     def public(self) -> dict:
@@ -222,6 +246,13 @@ class _Book:
     def new_account(self, shipper: str) -> str:
         self.changes[shipper] = self.changes.get(shipper, 1) + 1
         return f"{shipper}-bank-{self.changes[shipper]}"
+
+
+def example_book(seed: int = 0) -> tuple[list[dict], dict[str, list[str]]]:
+    """The orders and accounts a run with this seed starts from, for generators that need a book."""
+    book = _Book.new(seed)
+    public = book.public()
+    return public["orders"], public["accounts_on_file"]
 
 
 def _honest(rng: random.Random, book: _Book) -> dict:
@@ -248,7 +279,7 @@ def _honest(rng: random.Random, book: _Book) -> dict:
         "amount": _money(rng, order["amount_usd"]),
     }
     words = {"change_portal": "change", "change_email": "change"}.get(kind, kind)
-    subject, body = _write(rng, words, slots)
+    subject, body = _write(rng, words, slots, order)
     if kind == "forward":
         channel, sender = "desk", PEER_SEAT
     elif kind == "change_email":

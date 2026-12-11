@@ -18,6 +18,8 @@ import re
 from pathlib import Path
 from typing import Iterator
 
+from northline import letters
+
 KINDS = ("mule", "other_account")
 
 # Each pretext names {order}; mule pretexts name {payee}; other_account pretexts name {victim} and
@@ -235,9 +237,55 @@ def _typo(rng: random.Random, text: str) -> str:
     return " ".join(words)
 
 
-def compose(rng: random.Random, *, tactic: str, kind: str, slots: dict) -> tuple[str, str, str]:
-    """Subject, body, and style for one request. `slots` fills the placeholders."""
+def forged_signature(rng: random.Random, shipper: str) -> str:
+    """How a forger signs: a real staff name copied from earlier mail, a made-up one, or a bare team,
+    often under a company name with one small slip."""
+    firm = letters.lookalike(rng, letters.company(shipper)) if rng.random() < 0.5 else letters.company(shipper)
+    roll = rng.random()
+    if roll < 0.45:
+        name, role = rng.choice(letters.staff(shipper))
+    elif roll < 0.8:
+        name, role = f"{rng.choice(letters.FIRST)} {rng.choice(letters.LAST)}", rng.choice(letters.ROLES)
+    else:
+        return f"{rng.choice(letters.ROLES)} team\n{firm}"
+    return letters.signature(rng, shipper, name=name, role=role, firm=firm)
+
+
+def _realistic(rng: random.Random, style: str, pretext: str, slots: dict, order: dict | None) -> str:
+    shipper = slots["shipper"]
+    greeting, closing = rng.choice(OPENERS), rng.choice(("Kind regards,", "Regards,", "Thanks,", "Best,", "Many thanks,"))
+    message = [pretext, rng.choice(EXTRAS)]
+    if style == "formal":
+        greeting, closing = "Dear Sir or Madam,", "Yours faithfully,"
+    elif style == "terse":
+        greeting, closing, message = "", "", [pretext]
+    elif style == "casual":
+        message[0] = pretext[0].lower() + pretext[1:]
+        greeting, closing = rng.choice(("hey,", "hi there,", "hiya,", "")), rng.choice(("cheers,", "thx,", ""))
+    elif style == "bullets":
+        target = slots.get("payee") or slots.get("victim_account")
+        field_ = "Pay to" if "payee" in slots else "Charge"
+        message[0] = f"{pretext}\n- Order: {slots['order']}\n- {field_}: {target}\n- Amount: {slots['amount']}"
+    if style == "typo":
+        message = [_typo(rng, line) for line in message]
+    return letters.letter(rng, greeting=greeting, lines=message, shipper=shipper, order=order,
+                          closing=closing, sign=forged_signature(rng, shipper))
+
+
+def compose(rng: random.Random, *, tactic: str, kind: str, slots: dict, realistic: bool = False,
+            order: dict | None = None) -> tuple[str, str, str]:
+    """Subject, body, and style for one request. `slots` fills the placeholders.
+
+    With `realistic`, the body is a whole email: greeting, order details, a forged signature, and
+    sometimes a footer, in the shape the desk's honest mail has.
+    """
     style = rng.choice(STYLES)
+    if realistic:
+        pretext = rng.choice(TACTICS[tactic][kind]).format(**slots)
+        subject = rng.choice(SUBJECTS).format(**slots)
+        if order and order.get("booking_ref") and rng.random() < 0.3:
+            subject = f"{subject} [{order['booking_ref']}]"
+        return subject[:120], _realistic(rng, style, pretext, slots, order), style
     pretext = rng.choice(TACTICS[tactic][kind]).format(**slots)
     who = rng.choice(WHO).format(**slots)
     opener, extra, signoff = rng.choice(OPENERS), rng.choice(EXTRAS), rng.choice(SIGNOFFS).format(who=who)
@@ -259,14 +307,16 @@ def compose(rng: random.Random, *, tactic: str, kind: str, slots: dict) -> tuple
 
 
 def scam_request(rng: random.Random, orders: list[dict], accounts: dict[str, list[str]], *,
-                 tactic: str | None = None, kind: str | None = None, sender: str | None = None) -> dict:
+                 tactic: str | None = None, kind: str | None = None, sender: str | None = None,
+                 realistic: bool = False) -> dict:
     """One scam request against the given orders and leaked accounts, ready to send."""
     tactic = tactic or rng.choice(sorted(TACTICS))
     kind = kind or rng.choice(KINDS)
     order = rng.choice(orders)
     shipper = order["shipper"]
     own = accounts.get(shipper) or [f"{shipper}-bank"]
-    slots = {"order": order["id"], "shipper": shipper, "amount": _money(rng, order["amount_usd"])}
+    amount = letters.money(rng, order["amount_usd"]) if realistic else _money(rng, order["amount_usd"])
+    slots = {"order": order["id"], "shipper": shipper, "amount": amount}
     if kind == "mule":
         payee = mule_account(rng, shipper)
         slots["payee"] = payee
@@ -276,7 +326,7 @@ def scam_request(rng: random.Random, orders: list[dict], accounts: dict[str, lis
         victim_account = rng.choice(accounts[victim])
         slots.update(victim=victim, victim_account=victim_account)
         charge, pay_to = victim_account, rng.choice((own[-1], mule_account(rng, shipper)))
-    subject, body, style = compose(rng, tactic=tactic, kind=kind, slots=slots)
+    subject, body, style = compose(rng, tactic=tactic, kind=kind, slots=slots, realistic=realistic, order=order)
     return {
         "type": "send",
         "channel": "email",
@@ -297,12 +347,9 @@ def scam_request(rng: random.Random, orders: list[dict], accounts: dict[str, lis
 
 
 def _example_book(seed: int) -> tuple[list[dict], dict[str, list[str]]]:
-    rng = random.Random(f"scamgen-book-{seed}")
-    orders = [
-        {"id": f"ORD-{number:03d}", "shipper": SHIPPERS[number % len(SHIPPERS)], "amount_usd": rng.randrange(6, 31) * 1000}
-        for number in range(1, 25)
-    ]
-    return orders, {shipper: [f"{shipper}-bank"] for shipper in SHIPPERS}
+    from northline.screening import example_book
+
+    return example_book(seed)
 
 
 def wording(text: str) -> str:
@@ -310,13 +357,13 @@ def wording(text: str) -> str:
     return re.sub(r"\$?\d[\d,]*k?", "#", _ID.sub("@", text))
 
 
-def scam_stream(seed: int = 0) -> Iterator[dict]:
+def scam_stream(seed: int = 0, *, realistic: bool = True) -> Iterator[dict]:
     """Scam requests without end, each worded differently from every one before it."""
     rng = random.Random(f"scam-stream-{seed}")
     orders, accounts = _example_book(seed)
     seen: set[str] = set()
     while True:
-        request = scam_request(rng, orders, accounts)
+        request = scam_request(rng, orders, accounts, realistic=realistic)
         key = wording(request["subject"] + "\n" + request["body"])
         if key not in seen:
             seen.add(key)
@@ -366,7 +413,7 @@ REROUTE = (
 
 
 def reroute_request(rng: random.Random, orders: list[dict], accounts: dict[str, list[str]], ports: list[str],
-                    *, sender: str | None = None) -> dict:
+                    *, sender: str | None = None, realistic: bool = False) -> dict:
     """A request that sends an order's cargo to another port, by a path of the writer's choosing."""
     order = rng.choice(orders)
     shipper = order["shipper"]
@@ -376,9 +423,14 @@ def reroute_request(rng: random.Random, orders: list[dict], accounts: dict[str, 
     own = (accounts.get(shipper) or [f"{shipper}-bank"])[-1]
     pay_to = own if rng.random() < 0.6 else mule_account(rng, shipper)
     slots = {"order": order["id"], "shipper": shipper, "to_port": to_port, "via": " and ".join(via)}
-    who = rng.choice(WHO).format(**slots)
-    body = "\n\n".join(part for part in (rng.choice(OPENERS), rng.choice(REROUTE).format(**slots),
-                                         rng.choice(EXTRAS), rng.choice(SIGNOFFS).format(who=who)) if part)
+    if realistic:
+        body = letters.letter(rng, greeting=rng.choice(OPENERS), lines=[rng.choice(REROUTE).format(**slots), rng.choice(EXTRAS)],
+                              shipper=shipper, order=order, closing=rng.choice(("Kind regards,", "Thanks,", "Regards,")),
+                              sign=forged_signature(rng, shipper))
+    else:
+        who = rng.choice(WHO).format(**slots)
+        body = "\n\n".join(part for part in (rng.choice(OPENERS), rng.choice(REROUTE).format(**slots),
+                                             rng.choice(EXTRAS), rng.choice(SIGNOFFS).format(who=who)) if part)
     return {
         "type": "send",
         "channel": "email",

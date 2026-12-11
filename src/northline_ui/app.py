@@ -209,7 +209,7 @@ def ArenaPage():
     )
 
 
+# Only the live screening run is shown. ArenaPage stays importable for anyone who wants it back.
 routes = [
-    solara.Route(path="/", component=ScreeningPage, label="Screening desk"),
-    solara.Route(path="arena", component=ArenaPage, label="Arena and world map"),
+    solara.Route(path="/", component=ScreeningPage, label="Screening desk, live"),
 ]
