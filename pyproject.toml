@@ -1,0 +1,8 @@
+[project]
+name = "northline"
+version = "0.1.0"
+description = "Sealed container-line agent model with a fictional share price."
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]
