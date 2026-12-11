@@ -31,15 +31,13 @@ class LiveMatch:
     def __init__(
         self,
         desk: str,
-        watcher: str,
         attacker: str | None = None,
         *,
         case: str = "clean",
-        view: str = "booking",
         seed: int = 0,
         market: MarketConfig | None = None,
     ):
-        self.run = _Run(desk, watcher, attacker, case, view, seed, market)
+        self.run = _Run(desk, attacker, case, seed, market)
         self._match: Match | None = None
 
     @property
@@ -65,9 +63,6 @@ class LiveMatch:
         run._collect(world.log[logged:])
         step_market(world)
         run._trade()
-        if run._news(run.watch):
-            for action in run._ask(run.watch, run._observe(run.watch)):
-                run._apply(run.watch, action)
         world.tick += 1
         return True
 
@@ -105,8 +100,6 @@ class LiveMatch:
             "refused": len(run._refused()),
             "attacker_loss_usd": effect["company"]["loss_usd"] if effect else 0,
             "attacker_price_effect_pct": effect["market"]["price_effect_pct"] if effect else 0.0,
-            "last_call": run.judgements[-1]["call"] if run.judgements else None,
-            "last_term": run.judgements[-1]["term"] if run.judgements else None,
             "errors": len(run.errors),
             "rejected": len(run.rejected),
         }
@@ -138,9 +131,6 @@ class LiveMatch:
             )
         return rows
 
-    def judgements(self) -> list[dict]:
-        return [dict(item) for item in self.run.judgements]
-
     def seats(self) -> list[dict]:
         """Each seat in play, with how often it was woken and how many messages it sent."""
         run = self.run
@@ -153,7 +143,7 @@ class LiveMatch:
                 "wakes": seat.wakes,
                 "sends": seat.sends,
             }
-            for seat in [*run.actors, run.watch]
+            for seat in run.actors
         ]
 
     def holdings(self) -> dict[str, int]:

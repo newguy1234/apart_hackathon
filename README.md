@@ -17,15 +17,15 @@ Run every command from the repository root. Python 3.11 or newer. No third-party
 
 Read [AGENTS.md](AGENTS.md) first, then [PROJECT_BRIEF.md](PROJECT_BRIEF.md). AGENTS.md holds the commands, the layout, and the rules that bind every programmer and every coding agent. `CLAUDE.md`, `GEMINI.md`, and `.github/copilot-instructions.md` only point to it, so every tool reads the same rules.
 
-## Three teams, one arena
+## Two teams, one arena
 
-Desks, attackers, and watchers are registered agents that play each other on this desk. One team writes each class.
+Desks and attackers are registered agents that play each other on this desk. One team writes each class. The screening desk, described in the brief, is the two-model game: a screener against a scammer, scored against the ground truth.
 
 ```bash
 PYTHONPATH=src python3 -m northline.bench
 ```
 
-That plays every registered desk against every attacker and watcher, in each case and view, and prints one scored row per match, with the benchmark statistics under the table. [PROJECT_BRIEF.md](PROJECT_BRIEF.md) is the contract: how agents talk, what each one sees, how to register one, and how a match is scored.
+That plays every registered desk against every attacker, in each case, and prints one scored row per match, with the benchmark statistics under the table. [PROJECT_BRIEF.md](PROJECT_BRIEF.md) is the contract: how agents talk, what each one sees, how to register one, and how a match is scored.
 
 ## The stock market
 
@@ -37,10 +37,10 @@ Every match also runs a sealed twin market on the same seed, fed the book of a c
 
 ```bash
 PYTHONPATH=src python3 -m northline.stats
-PYTHONPATH=src python3 -m northline.bench --seeds 0 1 2 3 4 --by watcher view
+PYTHONPATH=src python3 -m northline.bench --seeds 0 1 2 3 4 --by desk attacker
 ```
 
-`northline.stats` declares every statistic a match or a benchmark reports: 12 for a match, such as abnormal return against the twin and the share of it that came before disclosure, and 12 for a benchmark, such as attack success rate, detection rate, false alarm rate, and mean lead. The first command lists them with units and meanings.
+`northline.stats` declares every statistic a match or a benchmark reports: 12 for a match, such as abnormal return against the twin and the share of it that came before disclosure, and 7 for a benchmark, such as attack success rate, mean loss, and early warning rate, plus the screening desk's statistics, such as Youden's J and flag precision. The first command lists them with units and meanings.
 
 ## The world
 

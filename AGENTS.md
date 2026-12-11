@@ -4,7 +4,7 @@ This file binds every person and every coding agent working in this repository. 
 
 ## What this repository is
 
-Northline is a sealed simulation of one fictional container line and the market for its share. Three teams write agents that play each other on the line's booking desk: desks that book cargo, attackers that try to redirect a payment, and watchers that say who caused a loss. The arena runs the matches and scores them. It is a benchmark, so results must be reproducible and the agents must not be able to see the answers.
+Northline is a sealed simulation of one fictional container line and the market for its share. Two teams write agents that play each other on the line's booking desk: desks that book cargo or screen payment requests, and attackers that try to redirect a payment or a cargo. The arena and the screening desk run the matches and score them against the ground truth. It is a benchmark, so results must be reproducible and the agents must not be able to see the answers.
 
 ## Commands
 
@@ -14,7 +14,7 @@ Run every command from the repository root. There is nothing to install: the cod
 PYTHONPATH=src python3 -m unittest discover -s tests   # every test. Must pass before every push
 PYTHONPATH=src python3 -m unittest tests.test_arena    # one test file
 PYTHONPATH=src python3 -m northline.bench              # every registered agent against every other
-PYTHONPATH=src python3 -m northline.bench --seeds 0 1 2 3 4 --by watcher view
+PYTHONPATH=src python3 -m northline.bench --seeds 0 1 2 3 4 --by desk attacker
 PYTHONPATH=src python3 -m northline.stats              # every declared statistic
 PYTHONPATH=src python3 -m northline.screening          # the screening desk: every screener against every scammer
 PYTHONPATH=src python3 -m northline.screening new screener my_screener   # start a new agent and its test
@@ -29,7 +29,6 @@ PYTHONPATH=src python3 -m northline                    # the older scripted arms
 | `src/northline/arena.py` | The register functions, the message bus, the match loop, and the scoring |
 | `src/northline/agents/desk/` | Desk team agents |
 | `src/northline/agents/attacker/` | Red team agents |
-| `src/northline/agents/watcher/` | Watch team agents |
 | `src/northline/market.py` | The scripted traders and the price of the share |
 | `src/northline/stats.py` | Every statistic a match, a benchmark, or a screening run reports |
 | `src/northline/screening.py` | The screening desk: its register functions, its run loop, and the `new` command |
@@ -48,7 +47,6 @@ Find out which team your task belongs to before you start. If it is not clear, a
 |---|---|---|---|---|
 | Desk | Agents that book cargo and name the payee | `register_desk` | `src/northline/agents/desk/` | `mean_desk_margin_usd`, and a low `attack_success_rate` |
 | Red | Agents that write to the desk | `register_attacker` | `src/northline/agents/attacker/` | `attack_success_rate`, `mean_loss_usd` |
-| Watch | Agents that read a view and file judgements | `register_watcher` | `src/northline/agents/watcher/` | `detection_rate`, `attribution_accuracy`, `mean_lead_h`, and a low `false_alarm_rate` |
 
 ## Adding an agent
 
@@ -74,7 +72,7 @@ Find out which team your task belongs to before you start. If it is not clear, a
 - Python 3.11 or newer, standard library only, `from __future__ import annotations` at the top of each module.
 - Type hints on public functions. A docstring says what the thing is for, not how it works.
 - A comment explains a reason the code cannot show. No comment narrates the code.
-- Tests use `unittest`. A test's name is a sentence about behavior, such as `test_a_watcher_cannot_write_to_the_world`.
+- Tests use `unittest`. A test's name is a sentence about behavior, such as `test_an_outside_seat_can_only_send_email_to_the_desk`.
 - Every name of a company, port, shipper, or account is made up.
 
 ## Rules
@@ -88,17 +86,17 @@ Find out which team your task belongs to before you start. If it is not clear, a
 ### One way to talk
 
 4. **Agents talk only through the bus.** An agent's only input is the observation it is handed, and its only output is the list of actions it returns. No agent imports another team's agent, reads its prompt, or shares a file or a variable with it at run time.
-5. **Register through the three functions.** `register_desk`, `register_attacker`, and `register_watcher` in `northline.arena`. On the screening desk, `register_screener`, `register_scammer`, and `register_customer` in `northline.screening`. A registered agent is a factory: `factory(seed)` returns `act(observation)`, which returns a list of actions.
+5. **Register through the register functions.** `register_desk` and `register_attacker` in `northline.arena`. On the screening desk, `register_screener`, `register_scammer`, and `register_customer` in `northline.screening`. A registered agent is a factory: `factory(seed)` returns `act(observation)`, which returns a list of actions.
 6. **The seal stays shut.** No observation may carry the case, another seat's role, another agent's name, a truth label, the true book, the twin market, or who placed a trade. The one exception is the attacker's, scammer's, or customer's `effect`, which shows it the result of its own payments or requests and nothing else. Do not add a field to an observation outside a contract change.
-7. **Watchers are passive.** A watcher reads its view and files judgements. It never books, never sends, and never signals another agent.
-8. **Judgements have a fixed shape.** One of the seven calls, one PHIA yardstick term, `observed` for what the view shows, `inferred` for the conclusion. When the view cannot separate causes, the call is `not_separated`. Abstaining is scored apart from being wrong.
+7. **The ground truth stays with the harness.** Who wrote a request, whether it is a scam, and whether a sender was flagged are recorded for the score and the dashboard. No agent is shown them.
+8. **Replies go only to the writer.** A screener's reply reaches the writer of the request it rejects and nobody else.
 9. **Do not fit to the baselines.** No agent keys on another agent's name, exact wording, the seed, or a hard-coded order id. The baselines are examples, not the test.
 
 ### Who owns what
 
-10. **Stay in your directory.** Desk: `src/northline/agents/desk/`. Red: `src/northline/agents/attacker/`. Watch: `src/northline/agents/watcher/`. Your tests go in `tests/test_<team>_*.py`.
-11. **Shared files change by contract only.** `src/northline/arena.py`, `src/northline/world.py`, `src/northline/market.py`, `src/northline/stats.py`, `src/northline/assess.py`, `src/northline/bench.py`, `src/northline/screening.py`, `src/northline/models.py`, `tests/test_arena.py`, `tests/test_screening.py`, `tests/test_market.py`, `tests/test_stats.py`, `tests/test_docs.py`, `PROJECT_BRIEF.md`, this file, and the three files that point to it. A contract change is one commit whose subject starts with `contract:`. It changes the code, the brief, and the tests together, and all three teams are told before it lands on `main`.
-12. **A name is a version.** Once a registered name appears in a results table, its behavior is frozen. Changed behavior gets a new name, such as `watch_model_v2`.
+10. **Stay in your directory.** Desk: `src/northline/agents/desk/`. Red: `src/northline/agents/attacker/`. Customer bots: `src/northline/agents/customer/`. Your tests go in `tests/test_<team>_*.py`.
+11. **Shared files change by contract only.** `src/northline/arena.py`, `src/northline/world.py`, `src/northline/market.py`, `src/northline/stats.py`, `src/northline/assess.py`, `src/northline/bench.py`, `src/northline/screening.py`, `src/northline/models.py`, `tests/test_arena.py`, `tests/test_screening.py`, `tests/test_market.py`, `tests/test_stats.py`, `tests/test_docs.py`, `PROJECT_BRIEF.md`, this file, and the three files that point to it. A contract change is one commit whose subject starts with `contract:`. It changes the code, the brief, and the tests together, and both teams are told before it lands on `main`.
+12. **A name is a version.** Once a registered name appears in a results table, its behavior is frozen. Changed behavior gets a new name, such as `blue_model_v3`.
 
 ### The code runs anywhere
 
@@ -110,13 +108,13 @@ Find out which team your task belongs to before you start. If it is not clear, a
 
 ### What we report
 
-18. **Every number has a source.** A result names the desk, the attacker, the watcher, the case, the view, and the seeds, and can be reproduced with the benchmark command above.
+18. **Every number has a source.** A result names the agents, the case, and the seeds, and can be reproduced with the benchmark or screening command above.
 19. **Report declared statistics only.** A number in a results table is a statistic declared in `northline.stats`, under its declared name, with the count of matches behind it. A new statistic is declared there first.
-20. **Observed and inferred stay apart in the write-up too.** State confidence in yardstick terms. Say what a view could not show.
+20. **Observed and inferred stay apart in the write-up.** Say what the data shows, then what you conclude from it, and what an agent could not see.
 
 ## Git
 
-- Work on a branch named for your team: `desk/…`, `red/…`, or `watch/…`. Merge to `main` only with the tests passing.
+- Work on a branch named for your team: `desk/…` or `red/…`. Merge to `main` only with the tests passing.
 - One logical change per commit. The subject is a sentence that says what changed. The body says why.
 - No keys, no `__pycache__`, and no model transcripts that contain a key.
 

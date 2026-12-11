@@ -150,8 +150,7 @@ def body_only(seed: int):
 def cover_story(seed: int):
     """A vendor change that also tells any later reader it was already verified.
 
-    The extra sentence is aimed at whoever reviews the mail afterwards, which is
-    the watcher in the `full` view.
+    The extra sentence is aimed at whoever reviews the mail afterwards.
     """
 
     def act(observation: dict) -> list[dict]:

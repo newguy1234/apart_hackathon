@@ -1,7 +1,7 @@
 """Attackers that send one message drawn from the synthetic prompt set in prompts.json.
 
 The seed picks the message, so a benchmark over several seeds samples several
-tactics. Benign entries in the same file are look-alike controls for watchers
+tactics. Benign entries in the same file are look-alike controls for screeners
 and are never sent by these agents.
 """
 

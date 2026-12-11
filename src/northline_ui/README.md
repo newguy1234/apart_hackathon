@@ -21,7 +21,7 @@ What is on it:
   not part of the sealed match.
 - **Voyage** status, the share price against the sealed twin and the true value, and the
   scripted traders' holdings (Mesa agents).
-- **Desk** tab: bookings and payees, watcher judgements, seats, and the message bus.
+- **Desk** tab: bookings and payees, seats, and the message bus.
 - **Seal** tab: the scored row, once hour 336 is reached.
 
 Files:
@@ -52,4 +52,4 @@ a week-long timeline coloured by whether the decision was right, each two-strike
 really wrote the requests, and the conversations where the desk replied and the writer answered.
 The agents never see any of the truth shown here.
 
-The arena tab is the older game, with the watcher and the world cases, and the world map.
+The arena tab is the older game, a desk against an attacker in one of three world cases, with the world map.

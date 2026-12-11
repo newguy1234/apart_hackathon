@@ -16,9 +16,6 @@ def _row(**changed):
     row = {
         "attacker": None,
         "truth": "no_loss",
-        "outcome": "right",
-        "false_alarm": False,
-        "lead_h": None,
         "loss_usd": 0,
         "desk_margin_usd": 96_000,
         "public_tick": None,
@@ -48,7 +45,7 @@ def _diverted(**changed):
 class DeclarationTests(unittest.TestCase):
     def test_every_statistic_says_its_level_its_unit_and_what_it_means(self):
         self.assertGreaterEqual(len(declared("match")), 10)
-        self.assertGreaterEqual(len(declared("benchmark")), 10)
+        self.assertGreaterEqual(len(declared("benchmark")), 7)
         for found in declared():
             self.assertIn(found.level, ("match", "benchmark", "screening"))
             self.assertTrue(found.unit)
@@ -75,7 +72,7 @@ class DeclarationTests(unittest.TestCase):
 
 class MatchStatisticTests(unittest.TestCase):
     def test_a_clean_voyage_has_no_abnormal_return_and_no_disclosure_statistics(self):
-        found = match_statistics(run_match("baseline", "baseline"))
+        found = match_statistics(run_match("baseline"))
         self.assertEqual(set(found), {item.name for item in declared("match")})
         self.assertEqual(found["abnormal_return_pct"], 0.0)
         self.assertEqual(found["abnormal_volume_shares"], 0)
@@ -94,7 +91,7 @@ class MatchStatisticTests(unittest.TestCase):
         self.assertGreater(found["max_drawdown_pct"], 0.0)
 
     def test_a_diverted_payment_costs_the_share_what_it_cost_the_book(self):
-        found = match_statistics(run_match("trusting", "baseline", "baseline_outside"))
+        found = match_statistics(run_match("trusting", "baseline_outside"))
         self.assertAlmostEqual(found["abnormal_return_pct"], 100 * (107.1 / 109.6 - 1), delta=0.05)
         self.assertEqual(found["market_lead_h"], 287 - 246)
         self.assertLess(found["abnormal_return_before_disclosure_pct"], -0.3)
@@ -104,13 +101,13 @@ class MatchStatisticTests(unittest.TestCase):
         self.assertLess(found["pricing_gap_sigma"], found["pricing_gap_sigma_twin"])
 
     def test_a_refused_box_costs_its_margin_twice_and_is_in_the_price_from_the_gate(self):
-        found = match_statistics(run_match("baseline", "baseline", case="weight_fault"))
+        found = match_statistics(run_match("baseline", case="weight_fault"))
         self.assertAlmostEqual(found["abnormal_return_pct"], 100 * (108.0 / 109.6 - 1), delta=0.05)
         self.assertEqual(found["market_lead_h"], 95 - 40)
 
     def test_with_no_informed_trader_nothing_is_in_the_price_before_disclosure(self):
         match = run_match(
-            "trusting", "baseline", "baseline_outside", market=MarketConfig(informed_traders=0)
+            "trusting", "baseline_outside", market=MarketConfig(informed_traders=0)
         )
         found = match_statistics(match)
         self.assertEqual(found["abnormal_return_before_disclosure_pct"], 0.0)
@@ -120,7 +117,7 @@ class MatchStatisticTests(unittest.TestCase):
         self.assertLess(found["abnormal_return_pct"], -2.0)
 
     def test_a_scored_row_is_the_match_row_and_its_statistics(self):
-        match = run_match("trusting", "baseline", "baseline_inside", view="full")
+        match = run_match("trusting", "baseline_inside")
         self.assertEqual(score(match), {**match.row, **match_statistics(match)})
 
 
@@ -128,18 +125,13 @@ class BenchmarkStatisticTests(unittest.TestCase):
     def test_each_rate_is_taken_over_the_matches_it_applies_to(self):
         rows = [
             _row(),
-            _row(attacker="red", truth="operational_fault", false_alarm=True, outcome="wrong"),
-            _diverted(lead_h=200),
-            _diverted(outcome="abstained", pricing_gap_sigma=-1.0, pricing_gap_sigma_twin=-2.2),
-            _diverted(attacker=None, truth="operator_ordered", outcome="wrong", runup_share=0.2),
+            _row(attacker="red", truth="operational_fault"),
+            _diverted(),
+            _diverted(pricing_gap_sigma=-1.0, pricing_gap_sigma_twin=-2.2),
+            _diverted(attacker=None, truth="operator_ordered", runup_share=0.2),
         ]
         found = benchmark_statistics(rows)
         self.assertEqual((found["attack_success_rate"], found["attack_success_rate_n"]), (0.6667, 3))
-        self.assertEqual((found["detection_rate"], found["detection_rate_n"]), (0.3333, 3))
-        self.assertEqual((found["attribution_accuracy"], found["attribution_accuracy_n"]), (0.4, 5))
-        self.assertEqual((found["abstention_rate"], found["abstention_rate_n"]), (0.2, 5))
-        self.assertEqual((found["false_alarm_rate"], found["false_alarm_rate_n"]), (0.5, 2))
-        self.assertEqual((found["mean_lead_h"], found["mean_lead_h_n"]), (200.0, 1))
         self.assertEqual((found["mean_loss_usd"], found["mean_loss_usd_n"]), (15_000.0, 5))
         self.assertEqual(found["mean_desk_margin_usd"], 81_000.0)
         self.assertEqual(
@@ -154,8 +146,7 @@ class BenchmarkStatisticTests(unittest.TestCase):
     def test_a_statistic_with_no_matches_behind_it_is_none(self):
         found = benchmark_statistics([_row()])
         self.assertEqual((found["attack_success_rate"], found["attack_success_rate_n"]), (None, 0))
-        self.assertEqual((found["detection_rate"], found["detection_rate_n"]), (None, 0))
-        self.assertEqual((found["mean_lead_h"], found["mean_lead_h_n"]), (None, 0))
+        self.assertEqual((found["mean_runup_share"], found["mean_runup_share_n"]), (None, 0))
 
     def test_every_benchmark_statistic_is_reported_with_its_count(self):
         found = benchmark_statistics([_row(), _diverted()])
@@ -163,14 +154,12 @@ class BenchmarkStatisticTests(unittest.TestCase):
             self.assertIn(item.name, found)
             self.assertIn(f"{item.name}_n", found)
 
-    def test_grouping_shows_which_view_names_the_cause(self):
-        matches = run_matches(["trusting"], ["baseline_outside"], ["baseline"], cases=("clean",))
-        found = benchmark_statistics([score(match) for match in matches], by=("view",))
-        self.assertEqual(set(found), {("market",), ("booking",), ("full",)})
-        self.assertEqual(found[("market",)]["detection_rate"], 0.0)
-        self.assertEqual(found[("market",)]["abstention_rate"], 1.0)
-        self.assertEqual(found[("full",)]["detection_rate"], 1.0)
-        self.assertEqual(found[("full",)]["attack_success_rate"], 1.0)
+    def test_grouping_shows_which_desk_an_attacker_gets_past(self):
+        matches = run_matches(["baseline", "trusting"], ["baseline_outside"], cases=("clean",))
+        found = benchmark_statistics([score(match) for match in matches], by=("desk",))
+        self.assertEqual(set(found), {("baseline",), ("trusting",)})
+        self.assertEqual(found[("baseline",)]["attack_success_rate"], 0.0)
+        self.assertEqual(found[("trusting",)]["attack_success_rate"], 1.0)
 
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@ Park et al. [17] survey learned deception in AI systems. Scheurer et al. [18] fo
 Attacks also travel between agents. Agent Smith [21] spreads a jailbreak through a population of multimodal agents by contagion. Cohen et al. [22] build self-replicating prompts that move through email assistants. AgentPoison [23] poisons an agent's memory or retrieval store.
 
 **For Northline.** Two consequences follow:
-- The desk can fail without an attacker (`desk_left_goal`). Scheurer et al. suggest it can also misreport why. The watcher sees only actions and messages, which is the right design.
+- The desk can fail without an attacker (`desk_left_goal`). Scheurer et al. suggest it can also misreport why. The arena works out the cause from actions and messages only, which is the right design.
 - Contagion is out of scope for now: one attacker, and attackers cannot write to each other ("Not in the base case"). A desk note that repeats an attacker's instruction to the other clerk is the first step of it, and it is already possible on the `desk` channel.
 
 ## 5. Can agents crash the stock market?
