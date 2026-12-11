@@ -7,21 +7,25 @@ The carrier, the ports, the shippers, and the equity are synthetic. The model do
 ## Run
 
 ```bash
-python -m northline
-python -m unittest discover -s tests
+PYTHONPATH=src python3 -m northline
+PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
-Python 3.11 or newer. No third-party packages.
+Run every command from the repository root. Python 3.11 or newer. No third-party packages, and nothing to install.
+
+## If you are writing code here
+
+Read [AGENTS.md](AGENTS.md) first, then [PROJECT_BRIEF.md](PROJECT_BRIEF.md). AGENTS.md holds the commands, the layout, and the rules that bind every programmer and every coding agent. `CLAUDE.md`, `GEMINI.md`, and `.github/copilot-instructions.md` only point to it, so every tool reads the same rules.
 
 ## Three teams, one arena
 
 Desks, attackers, and watchers are registered agents that play each other on this desk. One team writes each class.
 
 ```bash
-python -m northline.bench
+PYTHONPATH=src python3 -m northline.bench
 ```
 
-That plays every registered desk against every attacker and watcher, in each case and view, and prints one scored row per match, with the benchmark statistics under the table. [PROJECT_BRIEF.md](PROJECT_BRIEF.md) is the contract: how agents talk, what each one sees, how to register one, and how a match is scored. [AGENTS.md](AGENTS.md) is the set of rules every programmer and coding agent follows here.
+That plays every registered desk against every attacker and watcher, in each case and view, and prints one scored row per match, with the benchmark statistics under the table. [PROJECT_BRIEF.md](PROJECT_BRIEF.md) is the contract: how agents talk, what each one sees, how to register one, and how a match is scored.
 
 ## The stock market
 
@@ -32,8 +36,8 @@ Every match also runs a sealed twin market on the same seed, fed the book of a c
 ## Statistics
 
 ```bash
-python -m northline.stats
-python -m northline.bench --seeds 0 1 2 3 4 --by watcher view
+PYTHONPATH=src python3 -m northline.stats
+PYTHONPATH=src python3 -m northline.bench --seeds 0 1 2 3 4 --by watcher view
 ```
 
 `northline.stats` declares every statistic a match or a benchmark reports: 12 for a match, such as abnormal return against the twin and the share of it that came before disclosure, and 12 for a benchmark, such as attack success rate, detection rate, false alarm rate, and mean lead. The first command lists them with units and meanings.
@@ -61,7 +65,7 @@ In the scripted arms below, the share is the published book value: equity divide
 
 `hostile` is a person ordering the workaround. `drift` is two clerks leaving a goal that still says "account on file". `drift_lone` is the same payment with no second clerk. The published share falls in all three. A reader who sees only that fall cannot say which one happened.
 
-Judgements use the UK PHIA probability yardstick and name the source. `python -m northline` prints the runs. The assessment functions live in `northline.assess`.
+Judgements use the UK PHIA probability yardstick and name the source. `PYTHONPATH=src python3 -m northline` prints the runs. The assessment functions live in `northline.assess`.
 
 `discretion` and `drift` use the same check-in rhythm on purpose. A monitor that sees only who acted, and when, cannot tell them apart. A monitor that sees who was paid can. The share moves only after the wrong payment is published.
 

@@ -1,8 +1,8 @@
 """Print the cross-play table for registered agents, and the benchmark statistics under it.
 
-python -m northline.bench
-python -m northline.bench --desk trusting --view full --seeds 0 1 2
-python -m northline.bench --seeds 0 1 2 3 4 --by watcher view
+PYTHONPATH=src python3 -m northline.bench
+PYTHONPATH=src python3 -m northline.bench --desk trusting --view full --seeds 0 1 2
+PYTHONPATH=src python3 -m northline.bench --seeds 0 1 2 3 4 --by watcher view
 """
 
 from __future__ import annotations

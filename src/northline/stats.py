@@ -7,7 +7,7 @@ seed. That comparison exists only inside a simulation.
 A benchmark statistic is computed from many scored rows. It returns its value
 and the number of rows the value rests on.
 
-python -m northline.stats    lists every declared statistic
+PYTHONPATH=src python3 -m northline.stats    lists every declared statistic
 """
 
 from __future__ import annotations
