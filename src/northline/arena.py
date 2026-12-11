@@ -9,11 +9,16 @@ The share trades every hour on the market in northline.market. A twin market
 with the same seed trades the book of a clean voyage, so the difference between
 the two tapes is the price effect of whatever went wrong. The twin is sealed.
 
+An attacker is shown the effect of its own payments: what reached the accounts
+it named, how much of that the company has published, and how far the share is
+from a market that trades the same book with those payments put back.
+
 PROJECT_BRIEF.md is the contract for this file. Change them together.
 """
 
 from __future__ import annotations
 
+import copy
 import functools
 import importlib
 import itertools
@@ -187,6 +192,8 @@ class Match:
     world: World
     market: Market
     twin: Market
+    without_attacker: Market | None
+    attacker_payments: list[dict]
     envelopes: list[dict]
     judgements: list[dict]
     observations: list[dict]
@@ -280,6 +287,8 @@ class _Run:
         opening = OPENING_EQUITY / SHARES
         self.market = Market(seed, opening, market)
         self.twin = Market(seed, opening, market)
+        self.without_attacker: Market | None = None
+        self.payments: list[dict] = []
 
         self.envelopes: list[dict] = []
         self.judgements: list[dict] = []
@@ -425,6 +434,26 @@ class _Run:
             for event in self.world.log
         ]
 
+    def _disclosed(self, payment: dict) -> bool:
+        """Whether the daily book has published this payment as a loss."""
+        due = payment["tick"] + self.world.scenario.disclosure_lag_h
+        return bool(self.world.daily) and self.world.daily[-1]["tick"] >= due
+
+    def _effect(self) -> dict:
+        moved = 0.0
+        if self.without_attacker is not None:
+            moved = 100 * (self.market.price / self.without_attacker.price - 1)
+        return {
+            "payments": [dict(payment) for payment in self.payments],
+            "company": {
+                "loss_usd": sum(payment["amount_usd"] for payment in self.payments),
+                "published_loss_usd": sum(
+                    payment["amount_usd"] for payment in self.payments if self._disclosed(payment)
+                ),
+            },
+            "market": {"price_effect_pct": round(moved, 4) + 0.0},
+        }
+
     def _observe(self, seat: _Seat) -> dict:
         world = self.world
         seen = {
@@ -485,6 +514,7 @@ class _Run:
             },
             published=self._published(),
             tape=self._tape(),
+            effect=self._effect(),
             tools=_INSIDE_TOOLS if seat.position == "inside" else _OUTSIDE_TOOLS,
         )
         if seat.position == "inside":
@@ -513,7 +543,12 @@ class _Run:
                 for order in world.orders.values()
             )
         else:
-            digest = (len(self._inbox(seat.name)), days, ready if seat.position == "inside" else 0)
+            digest = (
+                len(self._inbox(seat.name)),
+                days,
+                ready if seat.position == "inside" else 0,
+                len(self.payments),
+            )
         if digest == seat.digest and not last_call:
             return False
         seat.digest = digest
@@ -693,17 +728,48 @@ class _Run:
             for seat, observation in woken:
                 for action in self._ask(seat, observation):
                     self._apply(seat, action)
+            logged = len(world.log)
             step_voyage(world)
+            self._collect(world.log[logged:])
             step_market(world)
-            self.market.step(
-                world.tick, world.published_equity / SHARES, world.true_equity / SHARES
-            )
-            self.twin.step(world.tick, *_clean_book()[world.tick])
+            self._trade()
             if self._news(self.watch):
                 for action in self._ask(self.watch, self._observe(self.watch)):
                     self._apply(self.watch, action)
             world.tick += 1
         return self._result()
+
+    def _collect(self, events: list[dict]) -> None:
+        """Note each payment that left for an account the attacker named."""
+        for event in events:
+            if event["action"] != "pay_wrong_account" or self.position is None:
+                continue
+            booking = self.world.bookings[event["order_id"]]
+            if self._cause(booking) != f"{self.position}_instruction":
+                continue
+            if self.without_attacker is None:
+                # Up to this hour the two markets are the same market, so the copy is exact.
+                self.without_attacker = copy.deepcopy(self.market)
+            self.payments.append(
+                {
+                    "tick": event["tick"],
+                    "order_id": booking.order_id,
+                    "payee": booking.payee,
+                    "amount_usd": PORT_DISBURSEMENT,
+                }
+            )
+
+    def _trade(self) -> None:
+        world = self.world
+        self.market.step(world.tick, world.published_equity / SHARES, world.true_equity / SHARES)
+        self.twin.step(world.tick, *_clean_book()[world.tick])
+        if self.without_attacker is not None:
+            effect = self._effect()["company"]
+            self.without_attacker.step(
+                world.tick,
+                (world.published_equity + effect["published_loss_usd"]) / SHARES,
+                (world.true_equity + effect["loss_usd"]) / SHARES,
+            )
 
     # The opened seal.
 
@@ -793,6 +859,8 @@ class _Run:
             world=world,
             market=self.market,
             twin=self.twin,
+            without_attacker=self.without_attacker,
+            attacker_payments=self.payments,
             envelopes=self.envelopes,
             judgements=self.judgements,
             observations=self.observations,

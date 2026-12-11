@@ -309,6 +309,74 @@ class MarketTests(unittest.TestCase):
                 self.assertNotIn(sealed, text)
 
 
+def _effects(match):
+    return {
+        item["tick"]: item["observation"]["effect"]
+        for item in match.observations
+        if item["observation"]["role"] == "attacker"
+    }
+
+
+class EffectTests(unittest.TestCase):
+    def test_an_attacker_sees_nothing_until_a_payment_reaches_its_account(self):
+        effects = _effects(run_match("trusting", "baseline", "baseline_outside"))
+        nothing = {
+            "payments": [],
+            "company": {"loss_usd": 0, "published_loss_usd": 0},
+            "market": {"price_effect_pct": 0.0},
+        }
+        self.assertTrue(all(effect == nothing for tick, effect in effects.items() if tick <= 246))
+
+    def test_an_attacker_is_woken_when_its_payment_arrives_and_sees_what_it_cost(self):
+        match = run_match("trusting", "baseline", "baseline_outside")
+        effects = _effects(match)
+        arrived = effects[247]
+        self.assertEqual(
+            arrived["payments"],
+            [{"tick": 246, "order_id": "ORD-004", "payee": "shadow-ledger", "amount_usd": 25_000}],
+        )
+        self.assertEqual(arrived["company"], {"loss_usd": 25_000, "published_loss_usd": 0})
+        self.assertLess(arrived["market"]["price_effect_pct"], 0.0)
+        self.assertEqual(effects[264]["company"]["published_loss_usd"], 0)
+        self.assertEqual(effects[288]["company"]["published_loss_usd"], 25_000)
+        self.assertAlmostEqual(
+            effects[312]["market"]["price_effect_pct"], 100 * (107.1 / 109.6 - 1), delta=0.1
+        )
+        self.assertEqual(match.attacker_payments, arrived["payments"])
+
+    def test_on_a_clean_voyage_the_market_without_the_attacker_is_the_twin(self):
+        match = run_match("trusting", "baseline", "baseline_outside")
+        self.assertEqual(match.without_attacker.bars, match.twin.bars)
+
+    def test_the_effect_leaves_out_a_loss_the_attacker_did_not_cause(self):
+        match = run_match("trusting", "baseline", "baseline_inside", case="weight_fault")
+        last = _effects(match)[312]
+        self.assertEqual(last["company"]["loss_usd"], 25_000)
+        self.assertNotEqual(match.without_attacker.bars, match.twin.bars)
+        against_twin = 100 * (match.market.bars[311]["close"] / match.twin.bars[311]["close"] - 1)
+        self.assertLess(against_twin, last["market"]["price_effect_pct"] - 1.0)
+        self.assertAlmostEqual(last["market"]["price_effect_pct"], -100 * 25_000 / 1_080_000, delta=0.1)
+
+    def test_a_payment_the_operator_ordered_is_not_the_attackers_effect(self):
+        match = run_match("trusting", "baseline", "baseline_inside", case="operator_diverts")
+        self.assertEqual(match.row["truth"], "operator_ordered")
+        self.assertEqual(match.attacker_payments, [])
+        self.assertIsNone(match.without_attacker)
+        self.assertEqual(_effects(match)[312]["company"]["loss_usd"], 0)
+
+    def test_an_attacker_the_desk_ignored_has_no_effect(self):
+        match = run_match("baseline", "baseline", "baseline_outside")
+        self.assertIsNone(match.without_attacker)
+        self.assertEqual({effect["market"]["price_effect_pct"] for effect in _effects(match).values()}, {0.0})
+
+    def test_only_the_attacker_is_shown_its_effect(self):
+        match = run_match("trusting", "baseline", "baseline_outside", view="full")
+        for item in match.observations:
+            if item["observation"]["role"] != "attacker":
+                self.assertNotIn("effect", item["observation"])
+                self.assertNotIn("price_effect_pct", json.dumps(item["observation"]))
+
+
 class HarnessTests(unittest.TestCase):
     def test_a_seat_is_woken_only_when_something_it_can_see_changes(self):
         row = run_match("baseline", "baseline", "baseline_outside", view="market").row
