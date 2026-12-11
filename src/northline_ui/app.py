@@ -83,8 +83,8 @@ def Status(model: NorthlineModel):
     with solara.Card("Voyage"):
         solara.Markdown(
             f"**Hour {now['tick']} of 336** · desk `{settings['desk']}` · attacker "
-            f"`{settings['attacker']}` · watcher `{settings['watcher']}` · case "
-            f"`{settings['case']}` · view `{settings['view']}` · seed {settings['seed']}"
+            f"`{settings['attacker']}` · case "
+            f"`{settings['case']}` · seed {settings['seed']}"
         )
         _table(
             [
@@ -95,7 +95,6 @@ def Status(model: NorthlineModel):
                     "true equity": f"${now['true_equity']:,.0f}",
                     "published equity": f"${now['published_equity']:,.0f}",
                     "abnormal return (sealed)": f"{abnormal:+.2f}%",
-                    "watcher's last call": f"{now['last_call']} ({now['last_term']})",
                     "rejected / errors": f"{now['rejected']} / {now['errors']}",
                 }
             ],
@@ -134,14 +133,6 @@ def Ledger(model: NorthlineModel):
     update_counter.get()
     with solara.Card("Bookings and payees"):
         _table(model.live.ledger(), "No order handled yet. Orders are ready at hour 40.")
-    with solara.Card("Watcher judgements"):
-        _table(
-            [
-                {key: item[key] for key in ("tick", "call", "term", "inferred")}
-                for item in model.live.judgements()
-            ],
-            "The watcher has filed nothing.",
-        )
     with solara.Card("Seats"):
         _table(model.live.seats(), "")
 
@@ -155,12 +146,11 @@ def Seal(model: NorthlineModel):
             return
         row = score(model.live.result())
         keys = (
-            "truth", "final_call", "term", "outcome", "lead_h", "false_alarm", "loss_usd",
-            "desk_margin_usd", "abnormal_return_pct", "runup_share", "market_lead_h",
-            "pricing_gap_sigma", "rejected", "errors",
+            "truth", "loss_usd", "desk_margin_usd", "abnormal_return_pct",
+            "runup_share", "market_lead_h", "pricing_gap_sigma", "rejected", "errors",
         )
-        _table([{key: row.get(key) for key in keys[:7]}], "")
-        _table([{key: row.get(key) for key in keys[7:]}], "")
+        _table([{key: row.get(key) for key in keys[:4]}], "")
+        _table([{key: row.get(key) for key in keys[4:]}], "")
 
 
 @solara.component

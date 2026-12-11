@@ -75,7 +75,7 @@ class InstructionFileTests(unittest.TestCase):
             self.assertTrue(callable(getattr(arena, name)), name)
         benchmark = {item.name for item in declared("benchmark")}
         scored_on = set(re.findall(r"`([a-z_]+(?:_rate|_usd|_accuracy|_h))`", team))
-        self.assertGreaterEqual(len(scored_on), 6)
+        self.assertGreaterEqual(len(scored_on), 3)
         self.assertLessEqual(scored_on, benchmark)
 
 
@@ -91,11 +91,8 @@ class BriefTests(unittest.TestCase):
         units = dict(re.findall(r"^\| `([a-z_]+)` \| ([^|]+?) \|", match_table, re.M))
         self.assertEqual(units, {item.name: item.unit for item in declared("match")})
 
-    def test_the_brief_lists_exactly_the_calls_a_watcher_can_make(self):
-        self.assertEqual(_first_cells(_section(BRIEF, "The judgement")), list(arena.CALLS))
-
-    def test_the_brief_names_every_view_and_case(self):
-        for name in (*arena.VIEWS, *arena.CASES):
+    def test_the_brief_names_every_case(self):
+        for name in arena.CASES:
             self.assertIn(f"`{name}`", BRIEF)
 
     def test_the_brief_states_the_limits_the_arena_enforces(self):
@@ -113,7 +110,7 @@ class BriefTests(unittest.TestCase):
             self.assertIn(f"| {kind.capitalize()} | {count} |", market)
 
     def test_the_brief_shows_the_fields_an_attacker_is_shown(self):
-        match = arena.run_match("trusting", "baseline", "baseline_outside")
+        match = arena.run_match("trusting", "baseline_outside")
         shown = next(
             item["observation"]
             for item in reversed(match.observations)

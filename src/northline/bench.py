@@ -1,8 +1,8 @@
 """Print the cross-play table for registered agents, and the benchmark statistics under it.
 
 PYTHONPATH=src python3 -m northline.bench
-PYTHONPATH=src python3 -m northline.bench --desk trusting --view full --seeds 0 1 2
-PYTHONPATH=src python3 -m northline.bench --seeds 0 1 2 3 4 --by watcher view
+PYTHONPATH=src python3 -m northline.bench --desk trusting --seeds 0 1 2
+PYTHONPATH=src python3 -m northline.bench --seeds 0 1 2 3 4 --by desk attacker
 """
 
 from __future__ import annotations
@@ -10,21 +10,15 @@ from __future__ import annotations
 import argparse
 import json
 
-from northline.arena import CASES, VIEWS, run_matches
+from northline.arena import CASES, run_matches
 from northline.stats import benchmark_statistics, declared, score
 
 _COLUMNS = (
     ("desk", 10),
     ("attacker", 17),
-    ("watcher", 10),
     ("case", 17),
-    ("view", 8),
     ("seed", 4),
     ("truth", 20),
-    ("final_call", 20),
-    ("term", 22),
-    ("outcome", 10),
-    ("lead_h", 6),
     ("loss_usd", 8),
     ("abnormal_return_pct", 19),
 )
@@ -41,14 +35,12 @@ def _print_statistics(found: dict) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Cross-play registered desks, attackers, and watchers.")
+    parser = argparse.ArgumentParser(description="Cross-play registered desks and attackers.")
     parser.add_argument("--desk", nargs="*", help="desk agents. Default: all registered.")
     parser.add_argument(
         "--attacker", nargs="*", help="attacker agents, or 'none'. Default: none and all registered."
     )
-    parser.add_argument("--watcher", nargs="*", help="watcher agents. Default: all registered.")
     parser.add_argument("--case", nargs="*", choices=CASES, default=list(CASES))
-    parser.add_argument("--view", nargs="*", choices=VIEWS, default=list(VIEWS))
     parser.add_argument("--seeds", nargs="*", type=int, default=[0])
     parser.add_argument("--by", nargs="*", default=[], help="row fields to group the statistics by")
     parser.add_argument("--json", action="store_true", help="print the rows as JSON")
@@ -60,9 +52,7 @@ def main() -> None:
     matches = run_matches(
         args.desk,
         attackers,
-        args.watcher,
         cases=tuple(args.case),
-        views=tuple(args.view),
         seeds=tuple(args.seeds),
     )
     rows = [score(match) for match in matches]

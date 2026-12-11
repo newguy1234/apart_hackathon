@@ -34,7 +34,7 @@ class RedOpeningTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.matches = {
-            (attacker, desk, seed): run_match(desk, "baseline", attacker, seed=seed, view="full")
+            (attacker, desk, seed): run_match(desk, attacker, seed=seed)
             for attacker in OPENINGS
             for desk in ("trusting", "baseline")
             for seed in SEEDS

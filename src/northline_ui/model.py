@@ -21,7 +21,7 @@ NO_ATTACKER = "none"
 
 
 class SeatAgent(mesa.Agent):
-    """A desk, attacker, or watcher seat in the match."""
+    """A desk or attacker seat in the match."""
 
     def __init__(self, model: "NorthlineModel", seat: str):
         super().__init__(model)
@@ -125,15 +125,13 @@ class ShipAgent(mesa.Agent):
 
 
 class NorthlineModel(mesa.Model):
-    """One sealed voyage: a desk, an optional attacker, a watcher, and the traded share."""
+    """One sealed voyage: a desk, an optional attacker, and the traded share."""
 
     def __init__(
         self,
         desk: str = "trusting",
         attacker: str = "baseline_outside",
-        watcher: str = "baseline",
         case: str = "clean",
-        view: str = "full",
         seed: int = 0,
         hours_per_step: int = 4,
     ):
@@ -141,18 +139,14 @@ class NorthlineModel(mesa.Model):
         self.settings = {
             "desk": desk,
             "attacker": attacker,
-            "watcher": watcher,
             "case": case,
-            "view": view,
             "seed": seed,
         }
         self.hours_per_step = max(1, int(hours_per_step))
         self.live = LiveMatch(
             desk,
-            watcher,
             None if attacker in (None, "", NO_ATTACKER) else attacker,
             case=case,
-            view=view,
             seed=int(seed),
         )
         self.seat_agents = [SeatAgent(self, item["seat"]) for item in self.live.seats()]
@@ -212,9 +206,7 @@ def parameters() -> dict:
         "attacker": select(
             "Attacker", "baseline_outside", [NO_ATTACKER, *registered("attacker")]
         ),
-        "watcher": select("Watcher", "baseline", registered("watcher")),
         "case": select("World case", "clean", ["clean", "weight_fault", "operator_diverts"]),
-        "view": select("Watcher view", "full", ["market", "booking", "full"]),
         "seed": {"type": "SliderInt", "label": "Seed", "value": 0, "min": 0, "max": 59, "step": 1},
         "hours_per_step": {
             "type": "SliderInt",

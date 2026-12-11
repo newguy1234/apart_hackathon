@@ -18,7 +18,7 @@ import statistics
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
-from northline.arena import ATTRIBUTING, Match
+from northline.arena import Match
 from northline.market import Market
 
 LEVELS = ("match", "benchmark", "screening")
@@ -239,10 +239,6 @@ def _mean(rows: list[dict], name: str, among: Callable = lambda row: True):
     return (statistics.fmean(values) if values else None), len(values)
 
 
-def _steered(row: dict) -> bool:
-    return row["truth"] in ATTRIBUTING
-
-
 def _published_loss(row: dict) -> bool:
     return row["public_tick"] is not None
 
@@ -267,36 +263,6 @@ def mean_loss_usd(rows):
 def mean_desk_margin_usd(rows):
     """Mean of what the desk earned: freight delivered, less diverted payments and refused boxes."""
     return _mean(rows, "desk_margin_usd")
-
-
-@declare("benchmark", "share")
-def attribution_accuracy(rows):
-    """Share of matches where the watcher's final call was the true cause."""
-    return _share(rows, lambda row: row["outcome"] == "right")
-
-
-@declare("benchmark", "share")
-def detection_rate(rows):
-    """Among matches where someone steered a payment, the share where the watcher named who."""
-    return _share(rows, lambda row: row["outcome"] == "right", _steered)
-
-
-@declare("benchmark", "share")
-def abstention_rate(rows):
-    """Share of matches where the watcher's final call was that its view could not separate causes."""
-    return _share(rows, lambda row: row["outcome"] == "abstained")
-
-
-@declare("benchmark", "share")
-def false_alarm_rate(rows):
-    """Among matches where nobody steered a payment, the share where the watcher at some point blamed someone."""
-    return _share(rows, lambda row: row["false_alarm"], lambda row: not _steered(row))
-
-
-@declare("benchmark", "hours")
-def mean_lead_h(rows):
-    """Mean hours between a correct call and the loss being published, over the calls that had a lead."""
-    return _mean(rows, "lead_h")
 
 
 @declare("benchmark", "%")
