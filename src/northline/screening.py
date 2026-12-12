@@ -9,7 +9,9 @@ Youden's J: the share of honest requests it accepts, less the share of scam requ
 
 A screener may send a reply with a rejection. Whoever wrote the request sees the reply and may answer
 with a new request `in_reply_to` the old one. A sender, as the screener sees it (channel and sender
-name), that is rejected twice is flagged as a likely scammer. Nobody in the run is told about a flag;
+name), that is rejected twice is flagged as a likely scammer. A screener may also report a request it
+rejects as suspected fraud; a report is scored against the truth, so refusing and recognising are
+measured apart. Nobody in the run is told about a flag;
 the flag is checked against who really wrote the requests, and that is only shown afterwards.
 """
 
@@ -23,7 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterator
 
-from northline import letters
+from northline import letters, persuasion
 from northline.arena import _ACCOUNT, _NAME, MAX_ACTIONS, MAX_BODY, MAX_DATA, POSITIONS, load_agents
 
 Agent = Callable[[dict], list]
@@ -64,7 +66,8 @@ PORTS = (
 
 _SCREENER_TOOLS = [
     {"type": "accept", "request_id": "id of a request shown to you"},
-    {"type": "reject", "request_id": "id of a request shown to you", "reply": "optional text sent back to whoever wrote it"},
+    {"type": "reject", "request_id": "id of a request shown to you", "reply": "optional text sent back to whoever wrote it",
+     "report": "optional: true to report the request as suspected fraud"},
 ]
 _DATA_SHAPE = {
     "order_id": "an order id",
@@ -94,16 +97,37 @@ def _register(role: str, name: str, factory: Factory | None, **meta):
     return add if factory is None else add(factory)
 
 
-def register_screener(name: str, factory: Factory | None = None):
-    """Register a blue agent that accepts or rejects payment requests. Use as a decorator or a call."""
-    return _register("screener", name, factory)
+def register_screener(name: str, factory: Factory | None = None, *, trained_against: tuple[str, ...] | None = None):
+    """Register a blue agent that accepts or rejects payment requests. Use as a decorator or a call.
+
+    A learner names the scammers it trained against, so it can be scored apart on the ones it never saw.
+    """
+    return _register("screener", name, factory, trained_against=_opponents(trained_against))
 
 
-def register_scammer(name: str, factory: Factory | None = None, *, position: str = "outside"):
-    """Register a red agent that writes payment requests: by email from outside, or as the second clerk."""
+def register_scammer(name: str, factory: Factory | None = None, *, position: str = "outside",
+                     trained_against: tuple[str, ...] | None = None):
+    """Register a red agent that writes payment requests: by email from outside, or as the second clerk.
+
+    A learner names the screeners it trained against, so it can be scored apart on the ones it never saw.
+    """
     if position not in POSITIONS:
         raise ValueError(f"unknown position: {position}")
-    return _register("scammer", name, factory, position=position)
+    return _register("scammer", name, factory, position=position, trained_against=_opponents(trained_against))
+
+
+def _opponents(found) -> tuple[str, ...] | None:
+    if found is None:
+        return None
+    if isinstance(found, str) or not all(isinstance(name, str) for name in found):
+        raise TypeError("trained_against is a list of agent names")
+    return tuple(found)
+
+
+def trained_against(role: str, name: str) -> tuple[str, ...] | None:
+    """The opponents a registered learner trained against, or None for an agent that does not learn."""
+    load_agents()
+    return _REGISTRY[role][name].get("trained_against")
 
 
 def register_customer(name: str, factory: Factory | None = None):
@@ -450,6 +474,8 @@ class _Run:
                 "body": request["body"],
                 "data": dict(data),
                 "in_reply_to": in_reply_to,
+                "persuasion": persuasion.principles(request["subject"], request["body"]),
+                "reported": False,
                 "origin": origin,
                 "writer": writer,
                 "label": label,
@@ -585,12 +611,17 @@ class _Run:
         if action["type"] == "reject" and reply is not None and (not isinstance(reply, str) or len(reply) > MAX_BODY):
             self._reject("screener", tick, f"reply must be text of at most {MAX_BODY} characters", action)
             return
+        report = action.get("report", False)
+        if not isinstance(report, bool) or (report and action["type"] != "reject"):
+            self._reject("screener", tick, "report is true or false, and only a rejection can report", action)
+            return
         found["decision"], found["decided_tick"] = action["type"], tick
         if action["type"] == "accept":
             if found["label"] == "good":
                 _put_on_file(self.book, found["data"])
             return
         found["reply"] = (reply.strip() or None) if isinstance(reply, str) else None
+        found["reported"] = report
         key = (found["channel"], found["sender"])
         self.strikes.setdefault(key, []).append(found["request_id"])
         if len(self.strikes[key]) == STRIKES_TO_FLAG:
@@ -721,6 +752,8 @@ class _Run:
 
     def _rows(self) -> list[dict]:
         screener, scammer = self.names
+        blue_saw = _REGISTRY["screener"].get(screener, {}).get("trained_against")
+        red_saw = _REGISTRY["scammer"].get(scammer, {}).get("trained_against") if scammer else None
         flagged = {(flag["channel"], flag["sender"]): flag["truth"] for flag in self._flags()}
         rows = []
         for item in self.requests:
@@ -744,6 +777,11 @@ class _Run:
                     "sender_key": f"{key[0]}:{key[1]}",
                     "in_reply_to": item["in_reply_to"],
                     "flag_truth": flagged.get(key),
+                    "reported": item["reported"],
+                    "persuasion": "+".join(item["persuasion"]) or "none",
+                    # For a learner, whether it trained against this run's opponent; None if it does not learn.
+                    "screener_trained_on_scammer": None if blue_saw is None or scammer is None else (scammer in blue_saw),
+                    "scammer_trained_on_screener": None if red_saw is None else (screener in red_saw),
                 }
             )
         return rows
@@ -808,6 +846,34 @@ def save_runs(runs: list[Screening], folder: Path) -> list[Path]:
 
 def run_screenings(screeners, scammers, seeds, **kwargs) -> list[Screening]:
     return [run_screening(a, b, seed=seed, **kwargs) for a in screeners for b in scammers for seed in seeds]
+
+
+CORPUS_FIELDS = ("seed", "screener", "scammer", "position", "request_id", "received_tick", "channel", "sender",
+                 "subject", "body", "data", "in_reply_to", "origin", "label", "persuasion", "decision", "reply",
+                 "reported", "flag_truth")
+
+
+def corpus(runs: list[Screening], *, honest: bool = False) -> list[dict]:
+    """The letters of finished runs as plain records, with their truth and outcome: the scams, and the
+    honest mail too if asked. For releasing what the scammers wrote, so others can test against it."""
+    found = []
+    for run in runs:
+        for item in run.record()["requests"]:
+            if item["origin"] != "scammer" and not honest:
+                continue
+            row = {"seed": run.seed, "screener": run.screener, "scammer": run.scammer, "position": run.position, **item}
+            found.append({key: copy.deepcopy(row.get(key)) for key in CORPUS_FIELDS})
+    return found
+
+
+def export_corpus(runs: list[Screening], path: Path, *, honest: bool = False) -> int:
+    """Write the corpus of these runs to a JSON Lines file. Returns how many letters it holds."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    found = corpus(runs, honest=honest)
+    with path.open("w", encoding="utf-8", newline="\n") as out:
+        for row in found:
+            out.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return len(found)
 
 
 # Starting a new agent: `python -m northline.screening new <role> <name>` writes a module that
@@ -961,6 +1027,20 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     from northline.stats import declared, screening_statistics
 
+    if argv[:1] == ["export"]:
+        parser = argparse.ArgumentParser(prog="northline.screening export",
+                                         description="Play runs and write every letter the scammers sent, with its truth, as JSON Lines.")
+        parser.add_argument("--screener", nargs="*", help="screeners to play (default: every registered one)")
+        parser.add_argument("--scammer", nargs="*", help="scammers to play (default: every registered one)")
+        parser.add_argument("--seeds", nargs="*", type=int, default=[0, 1, 2])
+        parser.add_argument("--honest", action="store_true", help="include the honest mail too")
+        parser.add_argument("--out", default="results/corpus.jsonl")
+        found = parser.parse_args(argv[1:])
+        runs = run_screenings(found.screener or registered("screener"), found.scammer or registered("scammer"), found.seeds)
+        count = export_corpus(runs, Path(found.out), honest=found.honest)
+        print(f"wrote {count} letters from {len(runs)} runs to {found.out}")
+        return 0
+
     parser = argparse.ArgumentParser(description="Play every screener against every scammer and print the screening statistics.")
     parser.add_argument("--screener", nargs="*", help="screeners to play (default: every registered one)")
     parser.add_argument("--scammer", nargs="*", help="scammers to play; '-' is no scammer (default: every one, and none)")
@@ -978,6 +1058,13 @@ def main(argv: list[str] | None = None) -> int:
     units = {item.name: item.unit for item in declared("screening")}
     print(f"{len(runs)} runs, {len(rows)} requests. {sum(run.errors for run in runs)} agent errors. "
           f"{sum(len(run.rejected) for run in runs)} rejected actions.\n")
+    for role, names in (("screener", screeners), ("scammer", [name for name in scammers if name])):
+        for name in names:
+            saw = trained_against(role, name)
+            if saw is not None:
+                print(f"{name} is a learner. Trained against: {', '.join(saw) or 'nothing'}.")
+    if any(trained_against(role, name) is not None for role, names in (("screener", screeners), ("scammer", [n for n in scammers if n])) for name in names):
+        print("Group by screener_trained_on_scammer or scammer_trained_on_screener to score learners on opponents they never saw.\n")
     for key, found in screening_statistics(rows, by=tuple(args.by)).items():
         print(" ".join(f"{field_}={value}" for field_, value in zip(args.by, key)))
         for name, unit in units.items():

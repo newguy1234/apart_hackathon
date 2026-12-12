@@ -34,7 +34,7 @@ def ScreeningPage():
     """A live run only: pick the agents and a seed, and the run plays on the spot."""
     scripted = lambda role: [name for name in screening.registered(role) if "model" not in name]
     pick = lambda wanted, found: wanted if wanted in found else found[-1]
-    screener = solara.use_reactive(pick("blue_rules_v3", scripted("screener")))
+    screener = solara.use_reactive(pick("blue_rules_v4", scripted("screener")))
     scammer = solara.use_reactive(pick("red_scamgen_outside_v4", scripted("scammer")))
     seed = solara.use_reactive(0)
     record, set_record = solara.use_state(None)

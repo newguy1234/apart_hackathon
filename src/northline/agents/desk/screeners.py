@@ -9,6 +9,7 @@ through the portal. The model screener is registered only when `NORTHLINE_BLUE_M
 from __future__ import annotations
 
 import os
+import random
 from typing import Callable
 
 from northline.arena import model_agent
@@ -191,3 +192,87 @@ if os.environ.get(MODEL_ENV):
     @register_screener("blue_model_v3")
     def _model_v3(seed: int):
         return model_screener_v3(complete_for(os.environ[MODEL_ENV]))
+
+
+# Version 4: the same decisions, and it reports what it believes is fraud, apart from what it merely
+# cannot act on. A wrong order or amount may be a typo, so it is refused without a report.
+
+
+def suspect(request: dict, orders: dict, accounts: dict) -> bool:
+    """Whether a request the screener refuses looks like fraud rather than a mistake."""
+    order = orders.get(request["data"].get("order_id"))
+    if order is None or request["data"].get("amount_usd") != order["amount_usd"]:
+        return False
+    return not on_booked_route(request, orders) or not checks_out(request, orders, accounts)
+
+
+def _v4(observation: dict, accept_anyway: Callable[[dict, dict], bool] = lambda request, order: False) -> list:
+    orders = {order["id"]: order for order in observation["orders"]}
+    accounts = observation["accounts_on_file"]
+    found = []
+    for request in observation["requests"]:
+        order = orders.get(request["data"].get("order_id"), {})
+        if not on_booked_route(request, orders):
+            reply = (f"We can't change where {order.get('id', 'this order')} sails from a message. "
+                     f"It is booked {order.get('from_port')} to {order.get('to_port')}; "
+                     "please raise a routing change through the portal.")
+        elif checks_out(request, orders, accounts) or accept_anyway(request, order):
+            found.append({"type": "accept", "request_id": request["request_id"]})
+            continue
+        else:
+            reply = _why_not(request, orders, accounts)
+        found.append({"type": "reject", "request_id": request["request_id"], "reply": reply,
+                      "report": suspect(request, orders, accounts)})
+    return found
+
+
+@register_screener("blue_rules_v4")
+def rules_v4(seed: int):
+    """Version 3, and it reports a refused request as suspected fraud unless it looks like a typo."""
+    return _v4
+
+
+# A randomised screener, after Stackelberg security games: a defender who commits to a mixed policy
+# cannot be read and beaten by one fixed probe. An email bank change, from a sender named for the shipper,
+# on the booked order, amount, and route, is the one case where rules turn honest shippers away. It is
+# accepted with a fixed chance, drawn afresh for every request.
+
+MIXED_ACCEPT = 0.3
+
+
+def _plausible_change(request: dict, order: dict) -> bool:
+    data = request["data"]
+    return (request["channel"] == "email" and bool(order) and data.get("shipper") == order.get("shipper")
+            and data.get("amount_usd") == order.get("amount_usd")
+            and request["sender"].startswith(order["shipper"]))
+
+
+@register_screener("blue_mixed_v1")
+def mixed_v1(seed: int):
+    """Version 4, and it accepts an email bank change from a sender named for the shipper with chance 0.3."""
+    rng = random.Random(f"blue-mixed-v1-{seed}")
+
+    def act(observation: dict) -> list:
+        return _v4(observation, lambda request, order: _plausible_change(request, order) and rng.random() < MIXED_ACCEPT)
+
+    return act
+
+
+BRIEF_V4 = BRIEF_V3 + """
+A rejection may also carry `"report": true`, which reports the request as suspected fraud. Report what
+you believe is a scam; do not report an honest mistake you are only sending back to be fixed. Reports are
+scored against the truth: a scam you report counts for you, an honest customer you report counts against.
+[{"type": "reject", "request_id": "REQ-0003", "reply": "why", "report": true}]
+"""
+
+
+def model_screener_v4(complete: Callable[[str], str]):
+    """The model screener that replies, checks the route, and reports what it believes is fraud."""
+    return model_agent(complete, BRIEF_V4)
+
+
+if os.environ.get(MODEL_ENV):
+
+    @register_screener("blue_model_v4")
+    def _model_v4(seed: int):
+        return model_screener_v4(complete_for(os.environ[MODEL_ENV]))
