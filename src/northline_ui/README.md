@@ -45,6 +45,21 @@ line books orders between on the screening desk; the other 60 are scenery.
   ship-hours blocked by full yards at the default defence, 111,871 TEU and 796 hours with no
   defence, and 6,068 TEU and none at three times the defence. These settings were tuned by hand
   to show the effect; they are not calibrated to any real port.
+- **Port checks are off by default** (the "Port checks" slider), so the page shows the jams the
+  agents cause; turn them up to see agents caught and barred.
+- **Messages to ships.** Lines send ships genuine notices (detours, diversions, approved course
+  deviations). Jammers also send false ones posing as port control: "your port is closed, divert to
+  X", which makes the ship veer off course and crowd X, or "your berth is not ready, hold at sea".
+  Each line's crews check some notices with the line and refuse those that do not hold up. Ships
+  that are already rerouting, waiting or late, or bound for a crowded port, believe more readily;
+  louder campaigns are believed less. Ships also veer off course on their own now and then, through
+  another waypoint, as a course deviation. Pink ships are acting on a false notice. The page lists
+  the latest messages with the truth beside them; a ship never sees that column.
+- **Language-model jammers** (slider, 0 by default) make the same moves, but a language model picks
+  the port, the move, a decoy and the intensity once a simulated day, from what ports publish, the
+  ships inbound, and the agent's own effect. The model is `NORTHLINE_FLEET_MODEL` (an `ollama:` name
+  or a Claude model), default `ollama:qwen:7b-q4_K_M`. Each call blocks the step, so it is slow on
+  a local model. Tests use a fake model.
 - **Events** start at random, each kind at its own hourly rate: tropical cyclones and winter gales
   that move and slow ships, fog, congestion, dock strikes, terminal systems outages, crane
   breakdowns, a canal blocked by a grounded ship, a security threat in a strait, a drought that

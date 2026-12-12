@@ -232,6 +232,9 @@ def FleetStatus(model: FleetModel):
         keys = ("mean yard fill %", "yards over 90%", "phantom TEU", "ghost berths", "ship-hours blocked by full yards",
                 "ship-hours at anchor", "malicious bookings caught", "port bans")
         _table([{key: f"{stats[key]:,}" for key in keys}], "")
+        keys = ("false notices sent", "false notices believed", "genuine notices", "ships misled now",
+                "ship-hours misled", "course deviations")
+        _table([{key: f"{stats[key]:,}" for key in keys}], "")
         solara.Markdown("**Start an event now**")
         with solara.Row(style={"flex-wrap": "wrap", "gap": "6px"}):
             for kind in fleet.EVENTS:
@@ -272,16 +275,31 @@ def FleetEvents(model: FleetModel):
 def FleetAttacks(model: FleetModel):
     update_counter.get()
     world = model.fleet
-    with solara.Card("Malicious agents and port capacity"):
-        solara.Markdown("_Malicious agents try to fill ports: phantom bookings hold yard space for cargo that never "
-                        "comes, and ghost reservations hold berths for ships that never arrive. They see only what a "
-                        "port publishes. Ports check bookings each hour and bar an agent caught three times._")
+    with solara.Card("Traffic jams: port capacity and the agents trying to jam it"):
+        solara.Markdown("_Jammers try to cause traffic jams at ports: phantom bookings fill the yard so ships cannot "
+                        "comes, and ghost reservations take berths so ships wait at anchor. They also send ships "
+                        "false notices posing as port control (your port is closed, divert; or hold at sea); a ship "
+                        "that believes one veers off course, and ships already rerouting or late believe more "
+                        "readily. Rule-based jammers follow "
+                        "a fixed strategy; language-model jammers are asked for a plan every simulated day "
+                        "(model from `NORTHLINE_FLEET_MODEL`, default a local Qwen 7B). They see only what a port "
+                        "publishes. Port checks are off unless the slider is above 0._")
         _table([
-            {"agent": squatter.name, "target": squatter.target or "-", "tactic": squatter.tactic.replace("_", " "),
+            {"agent": squatter.name, "brain": squatter.brain, "target": squatter.target or "-",
+             "tactic": squatter.tactic.replace("_", " "), "intensity": squatter.intensity,
+             "notices sent": squatter.sent, "believed": squatter.believed,
              "bookings placed": squatter.placed, "caught": squatter.caught,
              "barred at": sum(1 for port in world.ports.values() if squatter.id in port.barred)}
             for squatter in world.squatters
         ], "No malicious agents in this run.")
+        plans = [dict(agent=squatter.name, **plan) for squatter in world.squatters for plan in squatter.plans]
+        if plans:
+            solara.Markdown("**What the language-model jammers decided**, newest first. The model sees only what "
+                            "ports publish and its own effect; it is asked again every simulated day.")
+            _table(sorted(plans, key=lambda item: -item["hour"])[:12], "")
+        solara.Markdown("**Messages to ships**, newest first. Ships see only who a message says it is from; "
+                        "the last column is the truth, shown here and never to the ship.")
+        _table(world.notice_rows(15), "No messages yet.")
         fullest = sorted(world.ports.values(), key=lambda port: -port.fill)[:10]
         _table([
             {"port": port.name, "yard full": f"{port.fill:.0%}", "capacity TEU": f"{port.yard_capacity_teu:,.0f}",

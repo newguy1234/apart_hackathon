@@ -220,6 +220,8 @@ def fleet_layer(world: fleet.Fleet) -> str:
         colour = STATUS_COLOUR.get(ship.status, MUTED)
         if ship.status == "at sea" and ship.reason:
             colour = STORM if "storm" in ship.reason else WARN
+        if ship.fooled:
+            colour = ROGUE
         scale = SIZE[ship.cls.name]
         state = ship.status + (f": {ship.reason}" if ship.reason else "")
         tip = html.escape(
@@ -260,7 +262,7 @@ def fleet_legend() -> str:
         + swatch(WARN, "At anchor, or waiting for a closed strait or port")
         + swatch(ALERT, "Drifting or stopped; closed strait; port ring: closed")
         + swatch(STORM, "Storm, and ships slowed by it")
-        + swatch(ROGUE, "Dashed ring: port with phantom bookings or ghost berths")
+        + swatch(ROGUE, "Ship acting on a false notice; dashed ring: port with phantom bookings or ghost berths")
         + "Port dot: yard under half full, normal, over 90% (amber), over 95% (red). "
         + f"{len(sea.PORTS)} ports, {len(sea.LANES) + len(sea.PASSAGES)} lanes. Every line, ship and port is made up.</div>"
     )

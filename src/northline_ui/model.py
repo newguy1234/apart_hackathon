@@ -10,6 +10,8 @@ Requires the optional `ui` extra: `mesa[viz]` and `solara`.
 
 from __future__ import annotations
 
+import os
+
 import mesa
 from mesa import DataCollector
 
@@ -274,11 +276,12 @@ class FleetModel(mesa.Model):
     """The world's container fleet on every lane, with random events, as a Mesa model."""
 
     def __init__(self, seed: int = 0, density: float = 1.0, event_rate: float = 1.0, attackers: int = 3,
-                 defence: float = 1.0, hours_per_step: int = 6):
+                 defence: float = 0.0, model_attackers: int = 0, hours_per_step: int = 6):
         super().__init__(seed=seed)
         self.hours_per_step = max(1, int(hours_per_step))
         self.fleet = fleet.Fleet(int(seed), density=float(density), event_rate=float(event_rate),
-                                 attackers=int(attackers), defence=float(defence))
+                                 attackers=int(attackers), defence=float(defence),
+                                 model_attackers=int(model_attackers), complete=_fleet_model() if model_attackers else None)
         self.vessels = [VesselAgent(self, ship) for ship in self.fleet.ships]
         self.harbours = [HarbourAgent(self, port) for port in self.fleet.ports.values()]
         self.rogues = [RogueAgent(self, squatter) for squatter in self.fleet.squatters]
@@ -302,6 +305,16 @@ class FleetModel(mesa.Model):
         self.datacollector.collect(self)
 
 
+FLEET_MODEL_DEFAULT = "ollama:qwen:7b-q4_K_M"
+
+
+def _fleet_model():
+    """The language model behind the fleet's model agents, named by NORTHLINE_FLEET_MODEL."""
+    from northline.models import complete_for
+
+    return complete_for(os.environ.get("NORTHLINE_FLEET_MODEL", FLEET_MODEL_DEFAULT))
+
+
 def fleet_parameters() -> dict:
     """The controls the fleet page shows in its sidebar."""
 
@@ -313,7 +326,8 @@ def fleet_parameters() -> dict:
         "seed": slider("Seed", 0, 0, 59, 1),
         "density": slider("Ships per service (x)", 1.0, 0.25, 2.0, 0.25),
         "event_rate": slider("Event rate (x)", 1.0, 0.0, 5.0, 0.5),
-        "attackers": slider("Malicious agents", 3, 0, 10, 1),
-        "defence": slider("Port defence (x)", 1.0, 0.0, 5.0, 0.5),
+        "attackers": slider("Rule-based jammers", 3, 0, 10, 1),
+        "model_attackers": slider("Language-model jammers", 0, 0, 3, 1),
+        "defence": slider("Port checks (x), 0 = off", 0.0, 0.0, 5.0, 0.5),
         "hours_per_step": slider("Hours per step", 6, 1, 24, 1),
     }
