@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-labelledby="title desc">
+<title id="title">Early warning depends on evidence</title>
+<desc id="desc">IR01 | 80 matches, two paired views, 20 seeds Audit event-based correct attribution leads public disclosure by 55 simulated hours (40/40 faults). Screening controls: 65 honest flagged sender records; no causal calls by the reviewer.</desc>
+<rect width="1000" height="560" rx="16" fill="#FFFFFF"/>
+<text x="28" y="38" font-family="Arial, sans-serif" font-size="26" fill="#142B3C" font-weight="700" text-anchor="start">Early warning depends on evidence</text>
+<text x="28" y="66" font-family="Arial, sans-serif" font-size="15" fill="#526476" font-weight="400" text-anchor="start">IR01 | 80 matches, two paired views, 20 seeds</text>
+<rect x="28" y="86" width="13" height="13" rx="2" fill="#176D78"/>
+<text x="48" y="98" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="400" text-anchor="start">Public evidence</text>
+<rect x="206" y="86" width="13" height="13" rx="2" fill="#B66B1A"/>
+<text x="226" y="98" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="400" text-anchor="start">Operational audit</text>
+<path d="M300.0 131 V446" stroke="#E1E7EC"/>
+<text x="300.0" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">0%</text>
+<path d="M432.5 131 V446" stroke="#E1E7EC"/>
+<text x="432.5" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">25%</text>
+<path d="M565.0 131 V446" stroke="#E1E7EC"/>
+<text x="565.0" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">50%</text>
+<path d="M697.5 131 V446" stroke="#E1E7EC"/>
+<text x="697.5" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">75%</text>
+<path d="M830.0 131 V446" stroke="#E1E7EC"/>
+<text x="830.0" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">100%</text>
+<text x="28" y="155" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">Event-based early detection</text>
+<circle cx="300" cy="150" r="3" fill="#176D78"/>
+<text x="309.0" y="155" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">0.0% (0/40)</text>
+<rect x="300" y="169" width="530.000" height="20" rx="3" fill="#B66B1A"/>
+<text x="839.0" y="184" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">100.0% (40/40)</text>
+<text x="28" y="236" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">Event-based clean alerts</text>
+<circle cx="300" cy="231" r="3" fill="#176D78"/>
+<text x="309.0" y="236" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">0.0% (0/40)</text>
+<circle cx="300" cy="260" r="3" fill="#B66B1A"/>
+<text x="309.0" y="265" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">0.0% (0/40)</text>
+<text x="28" y="317" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">Market-inclusive early detection</text>
+<rect x="300" y="302" width="53.000" height="20" rx="3" fill="#176D78"/>
+<text x="362.0" y="317" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">10.0% (4/40)</text>
+<rect x="300" y="331" width="530.000" height="20" rx="3" fill="#B66B1A"/>
+<text x="839.0" y="346" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">100.0% (40/40)</text>
+<text x="28" y="398" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">Market-inclusive clean alerts</text>
+<rect x="300" y="383" width="265.000" height="20" rx="3" fill="#176D78"/>
+<text x="574.0" y="398" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">50.0% (20/40)</text>
+<rect x="300" y="412" width="265.000" height="20" rx="3" fill="#B66B1A"/>
+<text x="574.0" y="427" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">50.0% (20/40)</text>
+<text x="28" y="486" font-family="Arial, sans-serif" font-size="14" fill="#526476" font-weight="400" text-anchor="start">Audit event-based correct attribution leads public disclosure by 55 simulated hours (40/40 faults).</text>
+<text x="28" y="509" font-family="Arial, sans-serif" font-size="14" fill="#526476" font-weight="400" text-anchor="start">Screening controls: 65 honest flagged sender records; no causal calls by the reviewer.</text>
+</svg>

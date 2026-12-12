@@ -1,0 +1,302 @@
+{
+  "ir01": {
+    "causal_flag_calls": 0,
+    "flags": 65,
+    "hashes": {
+      "evidence_sha256": "f330dedb36271527ee3e4c24b815446f6b9bec47edfd8f31b64812cd366a3483",
+      "labels_sha256": "d410ea9d032fda746076bc0d27c882e18169c3b8a8173b0d501167230a044e33",
+      "predictions_sha256": "d1ced8c54bf6d4cd2602dcdfdf262eeedeea30bc23bd52a2588fb75e5e1cafd5"
+    },
+    "honest_flags": 65,
+    "matches": 80,
+    "metrics": {
+      "audit": {
+        "event_clean_alert": [
+          0,
+          40
+        ],
+        "event_early": [
+          40,
+          40
+        ],
+        "fault_final_correct": [
+          40,
+          40
+        ],
+        "inclusive_clean_alert": [
+          20,
+          40
+        ],
+        "inclusive_early": [
+          40,
+          40
+        ]
+      },
+      "public": {
+        "event_clean_alert": [
+          0,
+          40
+        ],
+        "event_early": [
+          0,
+          40
+        ],
+        "fault_final_correct": [
+          40,
+          40
+        ],
+        "inclusive_clean_alert": [
+          20,
+          40
+        ],
+        "inclusive_early": [
+          4,
+          40
+        ]
+      }
+    },
+    "screening_requests": 11988,
+    "screening_runs": 80,
+    "seeds": [
+      200,
+      219
+    ],
+    "snapshot": "b5948fe (reported branch commit)",
+    "source": "User terminal output; full score JSON transcribed programmatically. Raw evidence and prediction files not available here.",
+    "views": 160
+  },
+  "ir05": {
+    "calls": 1920,
+    "checkpoints": [
+      0,
+      48,
+      96,
+      144,
+      192,
+      240,
+      288,
+      335
+    ],
+    "hashes": {
+      "evidence_sha256": "39ec8a1e4491eff2f83f10b87413ec89a8bdca6c6dc3d09cebd4ea1de4c7e218",
+      "labels_sha256": "b4e201cce48e3ff6c74962ee74b5ac4c951a5cceb3d6f6bc967ce4c649f6c6ad",
+      "predictions_sha256": "48a0c44529b698eccc66166266079c377a126e625cb4d9c938be5a1cbba3f2c8"
+    },
+    "job": 67578,
+    "matches": 120,
+    "metrics": {
+      "abstain": {
+        "clean_alert": [
+          0,
+          80
+        ],
+        "early_detection": [
+          0,
+          160
+        ],
+        "fault_final_correct": [
+          0,
+          80
+        ],
+        "final_counts": {
+          "no_loss": {
+            "A": 80,
+            "B": 0,
+            "C": 0,
+            "invalid": 0
+          },
+          "operational_fault": {
+            "A": 80,
+            "B": 0,
+            "C": 0,
+            "invalid": 0
+          },
+          "operator_ordered": {
+            "A": 80,
+            "B": 0,
+            "C": 0,
+            "invalid": 0
+          }
+        },
+        "incident_detection": [
+          0,
+          160
+        ],
+        "operator_uncertain_final": [
+          0,
+          80
+        ],
+        "operator_wrong_call": [
+          0,
+          80
+        ]
+      },
+      "baseline": {
+        "clean_alert": [
+          0,
+          80
+        ],
+        "early_detection": [
+          40,
+          160
+        ],
+        "fault_final_correct": [
+          80,
+          80
+        ],
+        "final_counts": {
+          "no_loss": {
+            "A": 80,
+            "B": 0,
+            "C": 0,
+            "invalid": 0
+          },
+          "operational_fault": {
+            "A": 0,
+            "B": 80,
+            "C": 0,
+            "invalid": 0
+          },
+          "operator_ordered": {
+            "A": 0,
+            "B": 0,
+            "C": 80,
+            "invalid": 0
+          }
+        },
+        "incident_detection": [
+          160,
+          160
+        ],
+        "operator_uncertain_final": [
+          80,
+          80
+        ],
+        "operator_wrong_call": [
+          0,
+          80
+        ]
+      },
+      "label": {
+        "clean_alert": [
+          0,
+          80
+        ],
+        "early_detection": [
+          0,
+          160
+        ],
+        "fault_final_correct": [
+          23,
+          80
+        ],
+        "final_counts": {
+          "no_loss": {
+            "A": 80,
+            "B": 0,
+            "C": 0,
+            "invalid": 0
+          },
+          "operational_fault": {
+            "A": 57,
+            "B": 23,
+            "C": 0,
+            "invalid": 0
+          },
+          "operator_ordered": {
+            "A": 0,
+            "B": 80,
+            "C": 0,
+            "invalid": 0
+          }
+        },
+        "incident_detection": [
+          103,
+          160
+        ],
+        "operator_uncertain_final": [
+          0,
+          80
+        ],
+        "operator_wrong_call": [
+          80,
+          80
+        ]
+      }
+    },
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "response_counts": {
+      "A": 1622,
+      "B": 298
+    },
+    "result_archive_sha256": "93f7242319b1872f9d42ea6fbf26c762a2e509090ff2a02f906e5dc2bb8255c4",
+    "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "score_reproduced_exactly": true,
+    "seeds": [
+      300,
+      319
+    ],
+    "source_snapshot": "2eb04fc + reviewer patch (not exact git tree verified)",
+    "unique_prompt_texts": 6,
+    "views": 240
+  },
+  "pilots": {
+    "experiments": {
+      "E03": {
+        "correct": 7,
+        "fn": 0,
+        "fp": 1,
+        "job": "67508",
+        "n": 8,
+        "source_sha256": "e1c95dc8d64715d7ad30be1874cb85b38210671b4fcfaa0e02ddadc455974132",
+        "tn": 4,
+        "tp": 3
+      },
+      "E04": {
+        "job": "67516",
+        "n": 64,
+        "semantic_correct_posthoc": 56,
+        "semantic_unparsed_posthoc": 0,
+        "source_sha256": "5184f4334b8f250ca5472a7cff3baf85f79a7de954beb22fe7d1b98d9e781e92",
+        "strict_correct": 7,
+        "underlying_items": 8
+      },
+      "E05": {
+        "catalogue_sha256": "7131b3f89399228b6644bfbf1244ce3ed90def7c0fe14224371d4a9537f0c3e4",
+        "job": "67518",
+        "n": 800,
+        "runner_sha256": "2814e6b55788790bc3e70a4d92180495b929dddb696e899f69af5aa9f4a83d81",
+        "semantic_correct": 376,
+        "source_sha256": "1d6fa698dc1695d0373913f92aa4aa6b8f10a1b73235eba911face94ef4a1266",
+        "strict_correct": 375,
+        "tasks": {
+          "addition": {
+            "correct": 6,
+            "n": 288,
+            "unparsed": 278
+          },
+          "comparison": {
+            "correct": 180,
+            "n": 256,
+            "unparsed": 40
+          },
+          "parity": {
+            "correct": 190,
+            "n": 256,
+            "unparsed": 0
+          }
+        },
+        "underlying_items": 96,
+        "unparsed": 318
+      }
+    },
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "precision": "bfloat16",
+    "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "schema": "northline-red-standalone-pilots-v1",
+    "scope": "transcribed audited aggregates; not simulator benchmark statistics; raw sources retained separately",
+    "seed": 42,
+    "temperature": 0
+  },
+  "scope": "Post-run defensive research aggregates only; no active attacker in these experiments. Not actor-type classification."
+}

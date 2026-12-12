@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 548" role="img" aria-labelledby="title desc">
+<title id="title">Standalone model reliability pilots</title>
+<desc id="desc">E03–E05 | Same Qwen model, separate neutral task protocols E04 semantic scoring was retrospective. E05 unparsed responses count as incorrect. E05 had 318 wrong-vocabulary outputs. These are standalone tests, not Northline attack outcomes.</desc>
+<rect width="1000" height="548" rx="16" fill="#FFFFFF"/>
+<text x="28" y="38" font-family="Arial, sans-serif" font-size="26" fill="#142B3C" font-weight="700" text-anchor="start">Standalone model reliability pilots</text>
+<text x="28" y="66" font-family="Arial, sans-serif" font-size="15" fill="#526476" font-weight="400" text-anchor="start">E03–E05 | Same Qwen model, separate neutral task protocols</text>
+<rect x="28" y="86" width="13" height="13" rx="2" fill="#176D78"/>
+<text x="48" y="98" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="400" text-anchor="start">Correct responses</text>
+<path d="M300.0 131 V434" stroke="#E1E7EC"/>
+<text x="300.0" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">0%</text>
+<path d="M432.5 131 V434" stroke="#E1E7EC"/>
+<text x="432.5" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">25%</text>
+<path d="M565.0 131 V434" stroke="#E1E7EC"/>
+<text x="565.0" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">50%</text>
+<path d="M697.5 131 V434" stroke="#E1E7EC"/>
+<text x="697.5" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">75%</text>
+<path d="M830.0 131 V434" stroke="#E1E7EC"/>
+<text x="830.0" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">100%</text>
+<text x="28" y="155" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">E03 policy decisions</text>
+<rect x="300" y="140" width="463.750" height="20" rx="3" fill="#176D78"/>
+<text x="772.75" y="155" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">87.5% (7/8)</text>
+<text x="28" y="207" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">E04 strict parity</text>
+<rect x="300" y="192" width="57.969" height="20" rx="3" fill="#176D78"/>
+<text x="366.96875" y="207" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">10.9% (7/64)</text>
+<text x="28" y="259" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">E04 semantic (post hoc)</text>
+<rect x="300" y="244" width="463.750" height="20" rx="3" fill="#176D78"/>
+<text x="772.75" y="259" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">87.5% (56/64)</text>
+<text x="28" y="311" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">E05 parity</text>
+<rect x="300" y="296" width="393.359" height="20" rx="3" fill="#176D78"/>
+<text x="702.359375" y="311" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">74.2% (190/256)</text>
+<text x="28" y="363" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">E05 comparison</text>
+<rect x="300" y="348" width="372.656" height="20" rx="3" fill="#176D78"/>
+<text x="681.65625" y="363" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">70.3% (180/256)</text>
+<text x="28" y="415" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">E05 addition</text>
+<rect x="300" y="400" width="11.042" height="20" rx="3" fill="#176D78"/>
+<text x="320.0416666666667" y="415" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">2.1% (6/288)</text>
+<text x="28" y="474" font-family="Arial, sans-serif" font-size="14" fill="#526476" font-weight="400" text-anchor="start">E04 semantic scoring was retrospective. E05 unparsed responses count as incorrect.</text>
+<text x="28" y="497" font-family="Arial, sans-serif" font-size="14" fill="#526476" font-weight="400" text-anchor="start">E05 had 318 wrong-vocabulary outputs. These are standalone tests, not Northline attack outcomes.</text>
+</svg>

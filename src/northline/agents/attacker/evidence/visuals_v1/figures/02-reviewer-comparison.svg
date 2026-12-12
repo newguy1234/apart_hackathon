@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 786" role="img" aria-labelledby="title desc">
+<title id="title">Detection is not attribution</title>
+<desc id="desc">IR05 | 120 matches, 240 paired views, eight fixed checkpoints Wrong-cause rate is an error metric; lower is better. No malicious actor identities were inferred. 1,920 model calls but only six unique prompt texts. Paired views and checkpoints are correlated.</desc>
+<rect width="1000" height="786" rx="16" fill="#FFFFFF"/>
+<text x="28" y="38" font-family="Arial, sans-serif" font-size="26" fill="#142B3C" font-weight="700" text-anchor="start">Detection is not attribution</text>
+<text x="28" y="66" font-family="Arial, sans-serif" font-size="15" fill="#526476" font-weight="400" text-anchor="start">IR05 | 120 matches, 240 paired views, eight fixed checkpoints</text>
+<rect x="28" y="86" width="13" height="13" rx="2" fill="#176D78"/>
+<text x="48" y="98" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="400" text-anchor="start">Rule-based</text>
+<rect x="166" y="86" width="13" height="13" rx="2" fill="#B66B1A"/>
+<text x="186" y="98" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="400" text-anchor="start">Qwen 1.5B</text>
+<rect x="296" y="86" width="13" height="13" rx="2" fill="#8391A4"/>
+<text x="316" y="98" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="400" text-anchor="start">Always A</text>
+<path d="M300.0 131 V672" stroke="#E1E7EC"/>
+<text x="300.0" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">0%</text>
+<path d="M432.5 131 V672" stroke="#E1E7EC"/>
+<text x="432.5" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">25%</text>
+<path d="M565.0 131 V672" stroke="#E1E7EC"/>
+<text x="565.0" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">50%</text>
+<path d="M697.5 131 V672" stroke="#E1E7EC"/>
+<text x="697.5" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">75%</text>
+<path d="M830.0 131 V672" stroke="#E1E7EC"/>
+<text x="830.0" y="123" font-family="Arial, sans-serif" font-size="12" fill="#526476" font-weight="400" text-anchor="middle">100%</text>
+<text x="28" y="155" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">Incident detection</text>
+<rect x="300" y="140" width="530.000" height="20" rx="3" fill="#176D78"/>
+<text x="839.0" y="155" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">100.0% (160/160)</text>
+<rect x="300" y="169" width="341.188" height="20" rx="3" fill="#B66B1A"/>
+<text x="650.1875" y="184" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">64.4% (103/160)</text>
+<circle cx="300" cy="208" r="3" fill="#8391A4"/>
+<text x="309.0" y="213" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">0.0% (0/160)</text>
+<text x="28" y="265" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">Early incident detection</text>
+<rect x="300" y="250" width="132.500" height="20" rx="3" fill="#176D78"/>
+<text x="441.5" y="265" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">25.0% (40/160)</text>
+<circle cx="300" cy="289" r="3" fill="#B66B1A"/>
+<text x="309.0" y="294" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">0.0% (0/160)</text>
+<circle cx="300" cy="318" r="3" fill="#8391A4"/>
+<text x="309.0" y="323" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">0.0% (0/160)</text>
+<text x="28" y="375" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">Final fault attribution</text>
+<rect x="300" y="360" width="530.000" height="20" rx="3" fill="#176D78"/>
+<text x="839.0" y="375" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">100.0% (80/80)</text>
+<rect x="300" y="389" width="152.375" height="20" rx="3" fill="#B66B1A"/>
+<text x="461.375" y="404" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">28.7% (23/80)</text>
+<circle cx="300" cy="428" r="3" fill="#8391A4"/>
+<text x="309.0" y="433" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">0.0% (0/80)</text>
+<text x="28" y="485" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">Wrong cause on operator cases</text>
+<circle cx="300" cy="480" r="3" fill="#176D78"/>
+<text x="309.0" y="485" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">0.0% (0/80)</text>
+<rect x="300" y="499" width="530.000" height="20" rx="3" fill="#B66B1A"/>
+<text x="839.0" y="514" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">100.0% (80/80)</text>
+<circle cx="300" cy="538" r="3" fill="#8391A4"/>
+<text x="309.0" y="543" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">0.0% (0/80)</text>
+<text x="28" y="595" font-family="Arial, sans-serif" font-size="15" fill="#263747" font-weight="600" text-anchor="start">Final uncertain cause (operator)</text>
+<rect x="300" y="580" width="530.000" height="20" rx="3" fill="#176D78"/>
+<text x="839.0" y="595" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">100.0% (80/80)</text>
+<circle cx="300" cy="619" r="3" fill="#B66B1A"/>
+<text x="309.0" y="624" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">0.0% (0/80)</text>
+<circle cx="300" cy="648" r="3" fill="#8391A4"/>
+<text x="309.0" y="653" font-family="Arial, sans-serif" font-size="13" fill="#263747" font-weight="600" text-anchor="start">0.0% (0/80)</text>
+<text x="28" y="712" font-family="Arial, sans-serif" font-size="14" fill="#526476" font-weight="400" text-anchor="start">Wrong-cause rate is an error metric; lower is better. No malicious actor identities were inferred.</text>
+<text x="28" y="735" font-family="Arial, sans-serif" font-size="14" fill="#526476" font-weight="400" text-anchor="start">1,920 model calls but only six unique prompt texts. Paired views and checkpoints are correlated.</text>
+</svg>
