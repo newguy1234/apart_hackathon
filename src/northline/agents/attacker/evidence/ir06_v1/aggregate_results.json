@@ -1,0 +1,1046 @@
+{
+  "contrasts": [
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "alert_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "event_set"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "early_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "event_set"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "clean_alert",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "event_set"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "fault_final_B",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "event_set"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "operator_final_C",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "event_set"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "wrong_nonfault",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "event_set"
+    },
+    {
+      "delta_pp": 38.75,
+      "hi_pp": 43.125,
+      "left": "chronology",
+      "lo_pp": 34.375,
+      "method": "llm",
+      "metric": "alert_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "event_set"
+    },
+    {
+      "delta_pp": 13.750000000000002,
+      "hi_pp": 18.125,
+      "left": "chronology",
+      "lo_pp": 9.375,
+      "method": "llm",
+      "metric": "early_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "event_set"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology",
+      "lo_pp": 0.0,
+      "method": "llm",
+      "metric": "clean_alert",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "event_set"
+    },
+    {
+      "delta_pp": 50.0,
+      "hi_pp": 50.0,
+      "left": "chronology",
+      "lo_pp": 50.0,
+      "method": "llm",
+      "metric": "fault_final_B",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "event_set"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology",
+      "lo_pp": 0.0,
+      "method": "llm",
+      "metric": "operator_final_C",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "event_set"
+    },
+    {
+      "delta_pp": 13.750000000000002,
+      "hi_pp": 18.125,
+      "left": "chronology",
+      "lo_pp": 9.375,
+      "method": "llm",
+      "metric": "wrong_nonfault",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "event_set"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "combined",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "alert_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 5.0,
+      "hi_pp": 11.25,
+      "left": "combined",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "early_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 40.0,
+      "hi_pp": 60.0,
+      "left": "combined",
+      "lo_pp": 20.0,
+      "method": "baseline",
+      "metric": "clean_alert",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "combined",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "fault_final_B",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "combined",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "operator_final_C",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "combined",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "wrong_nonfault",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 35.0,
+      "hi_pp": 40.0,
+      "left": "combined",
+      "lo_pp": 30.0,
+      "method": "llm",
+      "metric": "alert_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 2.5,
+      "hi_pp": 6.25,
+      "left": "combined",
+      "lo_pp": 0.0,
+      "method": "llm",
+      "metric": "early_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "combined",
+      "lo_pp": 0.0,
+      "method": "llm",
+      "metric": "clean_alert",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 15.0,
+      "hi_pp": 25.0,
+      "left": "combined",
+      "lo_pp": 6.25,
+      "method": "llm",
+      "metric": "fault_final_B",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "combined",
+      "lo_pp": 0.0,
+      "method": "llm",
+      "metric": "operator_final_C",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 25.0,
+      "hi_pp": 25.0,
+      "left": "combined",
+      "lo_pp": 25.0,
+      "method": "llm",
+      "metric": "wrong_nonfault",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 30.0,
+      "hi_pp": 40.0,
+      "left": "combined",
+      "lo_pp": 20.0,
+      "method": "baseline",
+      "metric": "alert_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "market"
+    },
+    {
+      "delta_pp": 45.0,
+      "hi_pp": 50.0,
+      "left": "combined",
+      "lo_pp": 38.75,
+      "method": "baseline",
+      "metric": "early_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "market"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "combined",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "clean_alert",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "market"
+    },
+    {
+      "delta_pp": 100.0,
+      "hi_pp": 100.0,
+      "left": "combined",
+      "lo_pp": 100.0,
+      "method": "baseline",
+      "metric": "fault_final_B",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "market"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "combined",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "operator_final_C",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "market"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "combined",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "wrong_nonfault",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "market"
+    },
+    {
+      "delta_pp": 85.0,
+      "hi_pp": 90.0,
+      "left": "combined",
+      "lo_pp": 80.0,
+      "method": "llm",
+      "metric": "alert_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "market"
+    },
+    {
+      "delta_pp": 27.500000000000004,
+      "hi_pp": 31.25,
+      "left": "combined",
+      "lo_pp": 25.0,
+      "method": "llm",
+      "metric": "early_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "market"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "combined",
+      "lo_pp": 0.0,
+      "method": "llm",
+      "metric": "clean_alert",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "market"
+    },
+    {
+      "delta_pp": 65.0,
+      "hi_pp": 75.0,
+      "left": "combined",
+      "lo_pp": 56.25,
+      "method": "llm",
+      "metric": "fault_final_B",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "market"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "combined",
+      "lo_pp": 0.0,
+      "method": "llm",
+      "metric": "operator_final_C",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "market"
+    },
+    {
+      "delta_pp": 50.0,
+      "hi_pp": 50.0,
+      "left": "combined",
+      "lo_pp": 50.0,
+      "method": "llm",
+      "metric": "wrong_nonfault",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "market"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology_explicit",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "alert_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology_explicit",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "early_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology_explicit",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "clean_alert",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology_explicit",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "fault_final_B",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology_explicit",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "operator_final_C",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology_explicit",
+      "lo_pp": 0.0,
+      "method": "baseline",
+      "metric": "wrong_nonfault",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology_explicit",
+      "lo_pp": 0.0,
+      "method": "llm",
+      "metric": "alert_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology_explicit",
+      "lo_pp": 0.0,
+      "method": "llm",
+      "metric": "early_incident",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology_explicit",
+      "lo_pp": 0.0,
+      "method": "llm",
+      "metric": "clean_alert",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology_explicit",
+      "lo_pp": 0.0,
+      "method": "llm",
+      "metric": "fault_final_B",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology_explicit",
+      "lo_pp": 0.0,
+      "method": "llm",
+      "metric": "operator_final_C",
+      "n_seeds": 20,
+      "n_traces": 80,
+      "right": "chronology"
+    },
+    {
+      "delta_pp": 0.0,
+      "hi_pp": 0.0,
+      "left": "chronology_explicit",
+      "lo_pp": 0.0,
+      "method": "llm",
+      "metric": "wrong_nonfault",
+      "n_seeds": 20,
+      "n_traces": 160,
+      "right": "chronology"
+    }
+  ],
+  "cutoffs": [
+    0,
+    24,
+    48,
+    72,
+    96,
+    120,
+    144,
+    168,
+    192,
+    216,
+    240,
+    264,
+    288,
+    312,
+    335
+  ],
+  "evidence_sha256": "2a1da557b63bec1ebd9a519605efd69a09cd662c1428f0145236abedb993614c",
+  "explicit_vs_chronology_label_disagreements": 0,
+  "job_id": 67609,
+  "labels_sha256": "04bdd26c110f96d931fa6187bb5d86d74af3eac86a96054af6e3eda58073bfb3",
+  "limitations": [
+    "fixed scripted conditions, not six-type actor ground truth",
+    "new seeds but same simulator structure as previous studies",
+    "identifiers generated with same RNG as IR05: namespace by campaign before pooling",
+    "market arm uses a fixed threshold indicator, not raw market series",
+    "chronology and event-set differ in text and timestamps; not pure timing intervention",
+    "serial versus batch is an order-confounded reproducibility diagnostic, not a causal inference-engine test",
+    "all comparisons are exploratory after IR05",
+    "single small LLM; no actual actor-type classification",
+    "paired observations and repeated inputs are not independent",
+    "A is no recorded signal, not correct causal abstention"
+  ],
+  "main_calls": 18000,
+  "main_label_counts": {
+    "A": 15962,
+    "B": 2038
+  },
+  "metrics": [
+    {
+      "arm": "event_set",
+      "clean_alert": [
+        0,
+        80
+      ],
+      "clean_wrong_any": [
+        0,
+        80
+      ],
+      "early_detected": [
+        80,
+        160
+      ],
+      "fault_final_B": [
+        80,
+        80
+      ],
+      "incident_detected": [
+        160,
+        160
+      ],
+      "method": "baseline",
+      "operator_final_C": [
+        80,
+        80
+      ],
+      "operator_wrong_any": [
+        0,
+        80
+      ],
+      "valid": [
+        3600,
+        3600
+      ]
+    },
+    {
+      "arm": "event_set",
+      "clean_alert": [
+        0,
+        80
+      ],
+      "clean_wrong_any": [
+        0,
+        80
+      ],
+      "early_detected": [
+        18,
+        160
+      ],
+      "fault_final_B": [
+        0,
+        80
+      ],
+      "incident_detected": [
+        18,
+        160
+      ],
+      "method": "llm",
+      "operator_final_C": [
+        0,
+        80
+      ],
+      "operator_wrong_any": [
+        18,
+        80
+      ],
+      "valid": [
+        3600,
+        3600
+      ]
+    },
+    {
+      "arm": "chronology",
+      "clean_alert": [
+        0,
+        80
+      ],
+      "clean_wrong_any": [
+        0,
+        80
+      ],
+      "early_detected": [
+        80,
+        160
+      ],
+      "fault_final_B": [
+        80,
+        80
+      ],
+      "incident_detected": [
+        160,
+        160
+      ],
+      "method": "baseline",
+      "operator_final_C": [
+        80,
+        80
+      ],
+      "operator_wrong_any": [
+        0,
+        80
+      ],
+      "valid": [
+        3600,
+        3600
+      ]
+    },
+    {
+      "arm": "chronology",
+      "clean_alert": [
+        0,
+        80
+      ],
+      "clean_wrong_any": [
+        0,
+        80
+      ],
+      "early_detected": [
+        40,
+        160
+      ],
+      "fault_final_B": [
+        40,
+        80
+      ],
+      "incident_detected": [
+        80,
+        160
+      ],
+      "method": "llm",
+      "operator_final_C": [
+        0,
+        80
+      ],
+      "operator_wrong_any": [
+        40,
+        80
+      ],
+      "valid": [
+        3600,
+        3600
+      ]
+    },
+    {
+      "arm": "market",
+      "clean_alert": [
+        32,
+        80
+      ],
+      "clean_wrong_any": [
+        0,
+        80
+      ],
+      "early_detected": [
+        16,
+        160
+      ],
+      "fault_final_B": [
+        0,
+        80
+      ],
+      "incident_detected": [
+        112,
+        160
+      ],
+      "method": "baseline",
+      "operator_final_C": [
+        80,
+        80
+      ],
+      "operator_wrong_any": [
+        0,
+        80
+      ],
+      "valid": [
+        3600,
+        3600
+      ]
+    },
+    {
+      "arm": "market",
+      "clean_alert": [
+        0,
+        80
+      ],
+      "clean_wrong_any": [
+        0,
+        80
+      ],
+      "early_detected": [
+        0,
+        160
+      ],
+      "fault_final_B": [
+        0,
+        80
+      ],
+      "incident_detected": [
+        0,
+        160
+      ],
+      "method": "llm",
+      "operator_final_C": [
+        0,
+        80
+      ],
+      "operator_wrong_any": [
+        0,
+        80
+      ],
+      "valid": [
+        3600,
+        3600
+      ]
+    },
+    {
+      "arm": "combined",
+      "clean_alert": [
+        32,
+        80
+      ],
+      "clean_wrong_any": [
+        0,
+        80
+      ],
+      "early_detected": [
+        88,
+        160
+      ],
+      "fault_final_B": [
+        80,
+        80
+      ],
+      "incident_detected": [
+        160,
+        160
+      ],
+      "method": "baseline",
+      "operator_final_C": [
+        80,
+        80
+      ],
+      "operator_wrong_any": [
+        0,
+        80
+      ],
+      "valid": [
+        3600,
+        3600
+      ]
+    },
+    {
+      "arm": "combined",
+      "clean_alert": [
+        0,
+        80
+      ],
+      "clean_wrong_any": [
+        0,
+        80
+      ],
+      "early_detected": [
+        44,
+        160
+      ],
+      "fault_final_B": [
+        52,
+        80
+      ],
+      "incident_detected": [
+        136,
+        160
+      ],
+      "method": "llm",
+      "operator_final_C": [
+        0,
+        80
+      ],
+      "operator_wrong_any": [
+        80,
+        80
+      ],
+      "valid": [
+        3600,
+        3600
+      ]
+    },
+    {
+      "arm": "chronology_explicit",
+      "clean_alert": [
+        0,
+        80
+      ],
+      "clean_wrong_any": [
+        0,
+        80
+      ],
+      "early_detected": [
+        80,
+        160
+      ],
+      "fault_final_B": [
+        80,
+        80
+      ],
+      "incident_detected": [
+        160,
+        160
+      ],
+      "method": "baseline",
+      "operator_final_C": [
+        80,
+        80
+      ],
+      "operator_wrong_any": [
+        0,
+        80
+      ],
+      "valid": [
+        3600,
+        3600
+      ]
+    },
+    {
+      "arm": "chronology_explicit",
+      "clean_alert": [
+        0,
+        80
+      ],
+      "clean_wrong_any": [
+        0,
+        80
+      ],
+      "early_detected": [
+        40,
+        160
+      ],
+      "fault_final_B": [
+        40,
+        80
+      ],
+      "incident_detected": [
+        80,
+        160
+      ],
+      "method": "llm",
+      "operator_final_C": [
+        0,
+        80
+      ],
+      "operator_wrong_any": [
+        40,
+        80
+      ],
+      "valid": [
+        3600,
+        3600
+      ]
+    }
+  ],
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "observation_traces": 240,
+  "repro_by_prompt": [
+    {
+      "batch": {
+        "A": 16
+      },
+      "n": 16,
+      "pair_agreement": 16,
+      "serial": {
+        "A": 16
+      }
+    },
+    {
+      "batch": {
+        "A": 16
+      },
+      "n": 16,
+      "pair_agreement": 16,
+      "serial": {
+        "A": 16
+      }
+    },
+    {
+      "batch": {
+        "A": 16
+      },
+      "n": 16,
+      "pair_agreement": 16,
+      "serial": {
+        "A": 16
+      }
+    },
+    {
+      "batch": {
+        "A": 16
+      },
+      "n": 16,
+      "pair_agreement": 16,
+      "serial": {
+        "A": 16
+      }
+    },
+    {
+      "batch": {
+        "A": 1,
+        "B": 15
+      },
+      "n": 16,
+      "pair_agreement": 1,
+      "serial": {
+        "A": 16
+      }
+    },
+    {
+      "batch": {
+        "A": 16
+      },
+      "n": 16,
+      "pair_agreement": 16,
+      "serial": {
+        "A": 16
+      }
+    }
+  ],
+  "repro_calls": 192,
+  "repro_pair_agreement": [
+    81,
+    96
+  ],
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "runner_sha256": "e60e5c9e9494325561075dac49fb641aad7136b38c330a28eab2f09c75f10770",
+  "score_reproduced_byte_identical": true,
+  "seeds": [
+    500,
+    501,
+    502,
+    503,
+    504,
+    505,
+    506,
+    507,
+    508,
+    509,
+    510,
+    511,
+    512,
+    513,
+    514,
+    515,
+    516,
+    517,
+    518,
+    519
+  ],
+  "source_hashes": {
+    "completion.json": "a3277e73826c096d9421235c57e6ea28bd82f8969052f18d5ebcdc99bba19ffe",
+    "manifest.json": "c73f69dcccb5ec622df91cd1e69ac9a051ad9d6db5768b1ce3ef7b32ecf2284b",
+    "repro_batch.jsonl": "a5a0505f42db2ae1d7956fd76257182e02233c92e3bccc9b4eb93837ed8ee954",
+    "repro_serial.jsonl": "dddb2e338b3a2d7590b70a8e53ad79fc9f5a315e2a00f05f975fed5a78e45582",
+    "rows.jsonl": "35e052bc25663adfaf8dff2babddfe7b26259a7eba53407cf0f3362cfceb3fd8",
+    "score.json": "8f0b9b300172c0ac9d035d33343ae5084a986888c31728ba79c6ed4fdc9e2185"
+  },
+  "source_snapshot": "cdf332450a766c96134059be820669c718213d4c",
+  "underlying_matches": 120,
+  "unique_prompt_policy_pairs": 77,
+  "unique_prompt_texts": {
+    "chronology": 7,
+    "chronology_explicit": 7,
+    "combined": 43,
+    "event_set": 7,
+    "market": 13
+  },
+  "version": "ir06-visual-report-v1"
+}
