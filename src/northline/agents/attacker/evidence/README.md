@@ -40,3 +40,23 @@ Inferred: evidence availability matters in this scripted reference setting. Abst
 ## Next work and review gates
 
 Confirm current main and the team contract before merging. With Desk and Watch agreement, design a read-only evaluation of ordinary model failures and matched controls without exposing truth labels to agents. Report coverage, abstention, false alarms and lead time under the declared statistics. Replicate the task-specific neutral prompt comparison and document resource authorization before further cluster jobs. The missing cluster monitoring script should be resolved with administrators. No claim of integrated model attribution or cross-model generalisation is made in this contribution.
+
+## Compatibility note: main at 2eb04fc
+
+PR #7 removed the watcher from the active Northline
+benchmark. E07 is therefore retained solely as a
+historical reference for snapshot a0b0df7.
+
+Its watcher-based statistics and reproduction command
+do not apply to the current main branch.
+
+Current attribution-related research should use sealed
+ground truth, screening flag outcomes and the declared
+market early-warning statistics. Observable failures
+and malicious causation must remain distinct.
+
+The standalone LLM pilots remain exploratory controls,
+not integrated Northline agent evaluations.
+
+Any earlier proposal involving the Watch team is
+superseded by the current two-team contract.
