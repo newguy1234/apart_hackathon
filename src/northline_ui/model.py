@@ -14,7 +14,7 @@ import mesa
 from mesa import DataCollector
 
 from northline.arena import registered
-from northline_ui import sea
+from northline_ui import fleet, sea
 from northline_ui.live import LiveMatch
 
 NO_ATTACKER = "none"
@@ -154,6 +154,8 @@ class NorthlineModel(mesa.Model):
         names = {name for sailing in self.live.run.world.sailings for name in (sailing.origin, sailing.dest)}
         self.ports = [PortAgent(self, name) for name in sea.PORTS if name in names]
         self.ships = [ShipAgent(self, sailing) for sailing in self.live.run.world.sailings]
+        # The rest of the world's shipping, as scenery for the map. Nothing in the match sees it.
+        self.fleet = fleet.Fleet(int(seed))
         self.datacollector = DataCollector(
             model_reporters={
                 "hour": lambda m: m.live.tick,
@@ -190,6 +192,7 @@ class NorthlineModel(mesa.Model):
         for _ in range(self.hours_per_step):
             if not self.live.step():
                 break
+            self.fleet.step()
         self._refresh()
         if self.live.done:
             self.running = False
@@ -216,4 +219,79 @@ def parameters() -> dict:
             "max": 24,
             "step": 1,
         },
+    }
+
+
+class VesselAgent(mesa.Agent):
+    """One ship of the world fleet: where it is, what it carries, and what is holding it up."""
+
+    def __init__(self, model: "FleetModel", ship: fleet.Ship):
+        super().__init__(model)
+        self._ship = ship
+        self.step()
+
+    def step(self) -> None:
+        ship = self._ship
+        self.name, self.line, self.ship_class = ship.name, ship.line, ship.cls.name
+        self.status, self.reason = ship.status, ship.reason
+        self.origin, self.dest = ship.origin, ship.dest
+        self.cargo_teu, self.fuel_t, self.co2_t = ship.cargo_teu, ship.fuel_t, ship.co2_t
+        self.delay_h, self.rerouted = ship.delay_h, ship.rerouted
+
+
+class HarbourAgent(mesa.Agent):
+    """One port of the world map: its berths, the queue at anchor, and whether it is working."""
+
+    def __init__(self, model: "FleetModel", port: fleet.Port):
+        super().__init__(model)
+        self._port = port
+        self.step()
+
+    def step(self) -> None:
+        port = self._port
+        self.name, self.closed = port.name, port.closed
+        self.queue, self.berthed = len(port.queue), len(port.berthed)
+        self.calls, self.handled_teu = port.calls, port.handled_teu
+
+
+class FleetModel(mesa.Model):
+    """The world's container fleet on every lane, with random events, as a Mesa model."""
+
+    def __init__(self, seed: int = 0, density: float = 1.0, event_rate: float = 1.0, hours_per_step: int = 6):
+        super().__init__(seed=seed)
+        self.hours_per_step = max(1, int(hours_per_step))
+        self.fleet = fleet.Fleet(int(seed), density=float(density), event_rate=float(event_rate))
+        self.vessels = [VesselAgent(self, ship) for ship in self.fleet.ships]
+        self.harbours = [HarbourAgent(self, port) for port in self.fleet.ports.values()]
+        self.datacollector = DataCollector(model_reporters={
+            key: (lambda m, key=key: m.fleet.stats()[key])
+            for key in ("hour", "ships at sea", "ships waiting", "ships anchored", "ships berthed",
+                        "ships drifting", "ships stopped", "events active", "delivered TEU", "CO2 t",
+                        "queued at anchor", "ports closed", "reroutes")
+        })
+        self.datacollector.collect(self)
+
+    def trigger(self, kind: str) -> None:
+        """Start an event now, for a person watching."""
+        self.fleet.trigger(kind)
+        self.agents.do("step")
+
+    def step(self) -> None:
+        self.fleet.step(self.hours_per_step)
+        self.agents.do("step")
+        self.datacollector.collect(self)
+
+
+def fleet_parameters() -> dict:
+    """The controls the fleet page shows in its sidebar."""
+
+    def slider(label: str, value, low, high, step) -> dict:
+        kind = "SliderInt" if isinstance(value, int) else "SliderFloat"
+        return {"type": kind, "label": label, "value": value, "min": low, "max": high, "step": step}
+
+    return {
+        "seed": slider("Seed", 0, 0, 59, 1),
+        "density": slider("Ships per service (x)", 1.0, 0.25, 2.0, 0.25),
+        "event_rate": slider("Event rate (x)", 1.0, 0.0, 5.0, 0.5),
+        "hours_per_step": slider("Hours per step", 6, 1, 24, 1),
     }

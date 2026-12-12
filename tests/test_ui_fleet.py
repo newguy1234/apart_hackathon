@@ -1,0 +1,127 @@
+"""The world fleet: every lane sailed, every port called at, and events that change what ships do.
+
+Standard library only: no Mesa or Solara needed.
+"""
+
+import bisect
+import unittest
+
+from northline_ui import fleet, sea
+from tests.test_ui_sea import _in_a_passage
+
+
+def _current_leg(ship):
+    # bisect_left: a ship stopped on a waypoint is on the leg that ends there.
+    index = bisect.bisect_left(ship.route.miles, ship.sailed)
+    if index <= 0 or index >= len(ship.route.nodes):
+        return None
+    return sea.leg(ship.route.nodes[index - 1], ship.route.nodes[index])
+
+
+class ServiceTests(unittest.TestCase):
+    def test_the_services_sail_every_lane_and_every_passage(self):
+        every = {sea.leg(a, b) for a, b in sea.LANES} | {sea.leg(a, b) for a, b, _name in sea.PASSAGES}
+        sailed = set()
+        for service in fleet.services():
+            for index in range(len(service.ports)):
+                sailed |= fleet._legs(service.leg(index))
+        self.assertEqual(every - sailed, set())
+
+    def test_the_services_call_at_every_port(self):
+        called = {port for service in fleet.services() for port in service.ports}
+        self.assertEqual(called, set(sea.PORTS))
+
+    def test_the_map_has_over_a_hundred_ports_and_hundreds_of_ships(self):
+        world = fleet.Fleet(0)
+        self.assertGreaterEqual(len(world.ports), 100)
+        self.assertGreaterEqual(len(world.ships), 300)
+        self.assertEqual(len({ship.name for ship in world.ships}), len(world.ships))
+
+    def test_no_ship_too_big_for_the_canal_is_planned_through_it(self):
+        canal = sea.passage_legs("Panama Canal")
+        world = fleet.Fleet(0)
+        for ship in world.ships:
+            if not ship.cls.panama:
+                for index in range(len(ship.service.ports)):
+                    self.assertFalse(fleet._legs(world._plan(ship, index)) & canal, ship.name)
+
+
+class FleetTests(unittest.TestCase):
+    def test_the_same_seed_gives_the_same_fleet(self):
+        first, second = fleet.Fleet(3), fleet.Fleet(3)
+        first.step(72)
+        second.step(72)
+        self.assertEqual(first.stats(), second.stats())
+        self.assertEqual([(ship.lon, ship.lat) for ship in first.ships], [(ship.lon, ship.lat) for ship in second.ships])
+
+    def test_ships_carry_cargo_burn_fuel_and_meet_events(self):
+        world = fleet.Fleet(1)
+        world.step(336)
+        stats = world.stats()
+        self.assertGreater(stats["delivered TEU"], 0)
+        self.assertGreater(stats["fuel t"], 0)
+        self.assertAlmostEqual(stats["CO2 t"], stats["fuel t"] * fleet.CO2_PER_T_FUEL, delta=len(world.ships))
+        self.assertGreater(stats["events so far"], 10)
+        for row in world.event_rows():
+            self.assertTrue(row["modelled on"])
+
+    def test_no_ship_enters_a_blocked_canal(self):
+        world = fleet.Fleet(0)
+        world.step(6)
+        event = world.trigger("canal_blocked", "Suez Canal and Gulf of Suez")
+        already = {ship.id for ship in world.ships if _current_leg(ship) in event.legs}
+        for _ in range(60):
+            world.step()
+            for ship in world.ships:
+                if ship.id in already or ship.status in ("anchored", "berthed"):
+                    continue
+                self.assertNotIn(_current_leg(ship), event.legs, ship.name)
+
+    def test_a_closed_strait_sends_ships_the_long_way_round(self):
+        world = fleet.Fleet(0)
+        world.step(6)
+        event = world.trigger("security", "Bab-el-Mandeb")
+        already = {ship.id for ship in world.ships if _current_leg(ship) in event.legs}
+        before = sum(ship.rerouted for ship in world.ships)
+        for _ in range(120):
+            world.step()
+            for ship in world.ships:
+                if ship.id not in already and ship.status not in ("anchored", "berthed"):
+                    self.assertNotIn(_current_leg(ship), event.legs, ship.name)
+        self.assertGreater(sum(ship.rerouted for ship in world.ships), before)
+        round_africa = [ship for ship in world.ships if ship.rerouted and "agulhas" in ship.route.nodes]
+        self.assertTrue(round_africa)
+
+    def test_a_dock_strike_stops_the_port_working(self):
+        world = fleet.Fleet(0)
+        port = world.ports["Harborbay"]
+        world.trigger("strike", "Harborbay")
+        handled = port.handled_teu
+        world.step(20)
+        self.assertEqual(port.closed, "Dock strike")
+        self.assertEqual(port.handled_teu, handled)
+
+    def test_a_ship_with_a_failed_engine_drifts_in_place(self):
+        world = fleet.Fleet(0)
+        world.step(2)
+        event = world.trigger("engine")
+        ship = world.ships[event.ship]
+        where = (ship.lon, ship.lat)
+        world.step(min(6, event.end - event.start - 1))
+        self.assertEqual(ship.status, "drifting")
+        self.assertEqual((ship.lon, ship.lat), where)
+
+    def test_ships_at_sea_stay_off_land(self):
+        world = fleet.Fleet(2)
+        for _ in range(6):
+            world.step(24)
+            for ship in world.ships:
+                if ship.status != "at sea":
+                    continue
+                near_port = min(abs(ship.lon - lon) + abs(ship.lat - lat) for lon, lat in sea.PORTS.values()) < 3
+                if not near_port and not _in_a_passage(ship.lon, ship.lat):
+                    self.assertFalse(sea.on_land(ship.lon, ship.lat), (ship.name, ship.lon, ship.lat))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -11,7 +11,7 @@ import functools
 import html
 from typing import TYPE_CHECKING
 
-from northline_ui import sea
+from northline_ui import fleet, sea
 
 if TYPE_CHECKING:
     from northline_ui.model import NorthlineModel
@@ -23,6 +23,12 @@ MAP_HEIGHT = (LAT_TOP - LAT_BOTTOM) * SCALE
 
 OCEAN, LAND, COAST = "#0b2545", "#1f4e5f", "#2f6f7e"
 LANE, SAILED, SHIP, ALERT, WARN, MUTED = "#3a6ea5", "#8ecae6", "#ffd166", "#ff5d73", "#ffb703", "#9fb3c8"
+STORM, BERTHED = "#c084fc", "#5eead4"
+# How each fleet ship is drawn: by what it is doing.
+STATUS_COLOUR = {
+    "at sea": MUTED, "berthed": BERTHED, "anchored": WARN, "waiting": WARN, "drifting": ALERT, "stopped": ALERT,
+}
+SIZE = {"feeder": 0.7, "panamax": 0.85, "neo-panamax": 1.0, "ultra large": 1.2}
 
 SMALL = "font-size:12px;opacity:.72"
 
@@ -82,41 +88,43 @@ def _chart_svg() -> str:
     )
 
 
+def _route_lines(points, stroke: str = LANE, width: float = 0.7, opacity: float = 0.45) -> list[str]:
+    """Sea-route polylines at chart weight — no corridor is drawn louder than another."""
+    out = []
+    for shift in _shifts(points):
+        move = f' transform="translate({shift:.0f},0)"' if shift else ""
+        out.append(
+            f'<g{move}><polyline points="{_line(points)}" fill="none" stroke="{stroke}" '
+            f'stroke-width="{width}" opacity="{opacity}"/></g>'
+        )
+    return out
+
+
 def _fleet_svg(model: NorthlineModel) -> str:
     """The part of the map that moves: routes in use, ships, and ports."""
-    out = [_traffic_svg(model.live.tick), _other_ports_svg({port.name for port in model.ports})]
+    out = [fleet_layer(model.fleet), _other_ports_svg({port.name for port in model.ports})]
+    # Every service and match sailing uses the same stroke. Harborbay–Capehaven used to be
+    # drawn thicker because it was the only match corridor; that made one line look special.
+    for vessel, origin, dest in sea.SERVICES:
+        out.extend(_route_lines(sea.route(origin, dest).points))
     for ship in model.ships:
-        points = ship.route.points
-        sailed_to = ship.route.position(ship.fraction)[:2]
-        done = [p for p, miles in zip(points, ship.route.miles) if miles <= ship.fraction * ship.route.nm]
+        out.extend(_route_lines(ship.route.points))
         colour = ALERT if ship.diverted else SHIP
-        for shift in _shifts(points):
-            move = f' transform="translate({shift:.0f},0)"' if shift else ""
-            out.append(
-                f'<g{move}><polyline points="{_line(points)}" fill="none" stroke="{LANE}" '
-                f'stroke-width="1.1" opacity="0.9"/>'
+        if ship.status == "at sea":
+            eta = model.live.tick + round((1 - ship.fraction) * (ship.sailing.arrive - ship.sailing.depart))
+            tip = html.escape(
+                f"{ship.name}: {ship.sailing.origin} to {ship.sailing.dest}. "
+                f"{ship.boxes} boxes. Arrives {_when(eta)}."
             )
-            if ship.status != "in port":
-                out.append(
-                    f'<polyline points="{_line([*done, sailed_to])}" fill="none" '
-                    f'stroke="{ALERT if ship.diverted else SAILED}" stroke-width="1.6" opacity="0.95"/>'
-                )
-            if ship.status == "at sea":
-                eta = model.live.tick + round((1 - ship.fraction) * (ship.sailing.arrive - ship.sailing.depart))
-                tip = html.escape(
-                    f"{ship.name}: {ship.sailing.origin} to {ship.sailing.dest}. "
-                    f"{ship.boxes} boxes. Arrives {_when(eta)}."
-                )
-                out.append(
-                    f'<g transform="translate({_x(ship.lon):.1f},{_y(ship.lat):.1f})">'
-                    f"<title>{tip}</title>"
-                    f'<path d="M0,-7 L4.6,5.5 L0,3 L-4.6,5.5 Z" transform="rotate({ship.heading:.0f})" '
-                    f'fill="{colour}" stroke="{OCEAN}" stroke-width="0.8"/>'
-                    f'<text x="7" y="-5" font-size="8.5" fill="{colour}" '
-                    f'style="paint-order:stroke" stroke="{OCEAN}" stroke-width="2.2">'
-                    f"{html.escape(ship.name)}</text></g>"
-                )
-            out.append("</g>")
+            out.append(
+                f'<g transform="translate({_x(ship.lon):.1f},{_y(ship.lat):.1f})">'
+                f"<title>{tip}</title>"
+                f'<path d="M0,-7 L4.6,5.5 L0,3 L-4.6,5.5 Z" transform="rotate({ship.heading:.0f})" '
+                f'fill="{colour}" stroke="{OCEAN}" stroke-width="0.8"/>'
+                f'<text x="7" y="-5" font-size="8.5" fill="{colour}" '
+                f'style="paint-order:stroke" stroke="{OCEAN}" stroke-width="2.2">'
+                f"{html.escape(ship.name)}</text></g>"
+            )
 
     for port in model.ports:
         colour = ALERT if port.paid_wrong else WARN if port.refused else "#ffffff"
@@ -155,19 +163,96 @@ def _traffic_svg(hour: int) -> str:
     return "".join(out)
 
 
-def _other_ports_svg(skip: set[str]) -> str:
-    """Every port on the chart that the match does not use."""
+def _other_ports_svg(skip: set[str], ports: dict | None = None) -> str:
+    """Every port on the chart that the match does not use. Only the line's own 42 carry a label."""
     out = []
+    labelled = set(list(sea.PORTS)[:42])
     for name, (lon, lat) in sea.PORTS.items():
         if name in skip:
             continue
+        port = ports.get(name) if ports else None
+        tip = name
+        if port is not None:
+            tip += f". {len(port.berthed)} of {port.berths} berths in use, {len(port.queue)} at anchor, {port.calls} calls."
+            tip += f" Closed: {port.closed}." if port.closed else ""
+        ring = (f'<circle r="5" fill="none" stroke="{ALERT}" stroke-width="1.2"/>' if port is not None and port.closed else "")
+        label = (f'<text x="0" y="9.5" text-anchor="middle" font-size="6.5" fill="{MUTED}" '
+                 f'style="paint-order:stroke" stroke="{OCEAN}" stroke-width="1.8">{html.escape(name)}</text>'
+                 if name in labelled else "")
         out.append(
-            f'<g transform="translate({_x(lon):.1f},{_y(lat):.1f})"><title>{html.escape(name)}</title>'
-            f'<circle r="2.2" fill="{MUTED}" stroke="{OCEAN}" stroke-width="0.8"/>'
-            f'<text x="0" y="9.5" text-anchor="middle" font-size="6.5" fill="{MUTED}" '
-            f'style="paint-order:stroke" stroke="{OCEAN}" stroke-width="1.8">{html.escape(name)}</text></g>'
+            f'<g transform="translate({_x(lon):.1f},{_y(lat):.1f})"><title>{html.escape(tip)}</title>{ring}'
+            f'<circle r="2.2" fill="{MUTED}" stroke="{OCEAN}" stroke-width="0.8"/>{label}</g>'
         )
     return "".join(out)
+
+
+def fleet_layer(world: fleet.Fleet) -> str:
+    """The world fleet: storms, closed straits and lanes, and every ship coloured by what it is doing."""
+    out = []
+    for event in world.active():
+        when = f"{event.label}, {event.where}. Until day {event.end // 24 + 1} {event.end % 24:02d}:00."
+        tip = html.escape(f"{when} {fleet.EVENT[event.kind].effect}")
+        x, y = _x(event.lon), _y(event.lat)
+        if event.kind in ("storm", "gale"):
+            radius = event.radius_nm / 60.0 * SCALE
+            out.append(
+                f'<g><title>{tip}</title><circle cx="{x:.1f}" cy="{y:.1f}" r="{radius:.1f}" fill="{STORM}" '
+                f'fill-opacity="0.18" stroke="{STORM}" stroke-width="0.8" stroke-dasharray="3 2"/>'
+                f'<text x="{x:.1f}" y="{y + 3:.1f}" text-anchor="middle" font-size="9" fill="{STORM}">&#x1F300;</text></g>'
+            )
+        elif event.legs:
+            colour = WARN if event.kind == "drought" else ALERT
+            out.append(
+                f'<g transform="translate({x:.1f},{y:.1f})"><title>{tip}</title>'
+                f'<circle r="6" fill="{OCEAN}" stroke="{colour}" stroke-width="1.5"/>'
+                f'<path d="M-3,-3 L3,3 M3,-3 L-3,3" stroke="{colour}" stroke-width="1.6"/></g>'
+            )
+    for ship in world.ships:
+        colour = STATUS_COLOUR.get(ship.status, MUTED)
+        if ship.status == "at sea" and ship.reason:
+            colour = STORM if "storm" in ship.reason else WARN
+        scale = SIZE[ship.cls.name]
+        state = ship.status + (f": {ship.reason}" if ship.reason else "")
+        tip = html.escape(
+            f"{ship.name} ({ship.line}, {ship.cls.name}, {ship.cls.teu:,} TEU). {ship.origin} to {ship.dest}. "
+            f"{ship.cargo_teu:,.0f} TEU aboard. {state}. Delay so far {ship.delay_h:.0f} h, "
+            f"rerouted {ship.rerouted} times, {ship.co2_t:,.0f} t CO2."
+        )
+        out.append(
+            f'<g transform="translate({_x(ship.lon):.1f},{_y(ship.lat):.1f})"><title>{tip}</title>'
+            f'<path d="M0,-4.5 L3,3.5 L0,2 L-3,3.5 Z" transform="rotate({ship.heading:.0f}) scale({scale})" '
+            f'fill="{colour}" stroke="{OCEAN}" stroke-width="0.6" opacity="0.9"/></g>'
+        )
+    return "".join(out)
+
+
+def world_svg(world: fleet.Fleet) -> str:
+    """The moving layer of the fleet page: the fleet, its events, and every port."""
+    return (
+        f'<svg viewBox="0 0 {MAP_WIDTH:.0f} {MAP_HEIGHT:.1f}" xmlns="http://www.w3.org/2000/svg" '
+        'style="position:absolute;inset:0;width:100%;height:100%;border-radius:12px;overflow:hidden" '
+        'font-family="Inter,system-ui,sans-serif">'
+        + fleet_layer(world) + _other_ports_svg(set(), world.ports) + "</svg>"
+    )
+
+
+def fleet_legend() -> str:
+    def swatch(colour: str, label: str) -> str:
+        return (
+            f'<span style="display:inline-flex;align-items:center;gap:6px;margin-right:18px">'
+            f'<span style="width:10px;height:10px;border-radius:50%;background:{colour};'
+            f'border:1px solid rgba(128,128,128,.5)"></span>{label}</span>'
+        )
+
+    return (
+        f'<div style="{SMALL};margin-top:8px">'
+        + swatch(MUTED, "At sea")
+        + swatch(BERTHED, "Berthed")
+        + swatch(WARN, "At anchor, or waiting for a closed strait or port")
+        + swatch(ALERT, "Drifting or stopped; closed strait; port ring: closed")
+        + swatch(STORM, "Storm, and ships slowed by it")
+        + f"{len(sea.PORTS)} ports, {len(sea.LANES) + len(sea.PASSAGES)} lanes. Every line, ship and port is made up.</div>"
+    )
 
 
 def _legend() -> str:
@@ -181,9 +266,10 @@ def _legend() -> str:
     return (
         f'<div style="{SMALL};margin-top:8px">'
         + swatch(SHIP, "This match's ship at sea")
-        + swatch(MUTED, f"Other ports ({len(sea.PORTS)} in all) and background traffic")
+        + swatch(MUTED, f"Other ports ({len(sea.PORTS)} in all) and the world fleet at sea")
+        + swatch(WARN, "Fleet ship waiting; port where the gate refused a box")
+        + swatch(STORM, "Storm")
         + swatch(ALERT, "Carries a booking paid to an account that is not on file")
-        + swatch(WARN, "Port where the gate refused a box")
         + swatch(LANE, "Sea lane")
         + "Coastline: Natural Earth. Every port is made up.</div>"
     )

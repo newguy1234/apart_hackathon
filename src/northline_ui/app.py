@@ -16,9 +16,9 @@ from mesa.visualization import SolaraViz, solara_viz
 from mesa.visualization.utils import update_counter
 
 from northline.stats import score
-from northline_ui import chart
+from northline_ui import chart, fleet
 from northline_ui.live import MILESTONES
-from northline_ui.model import NorthlineModel, parameters
+from northline_ui.model import FleetModel, NorthlineModel, fleet_parameters, parameters
 from northline_ui.screening_page import ScreeningPage
 
 INK = "#1f2933"
@@ -209,7 +209,88 @@ def ArenaPage():
     )
 
 
-# Only the live screening run is shown. ArenaPage stays importable for anyone who wants it back.
+@solara.component
+def FleetMap(model: FleetModel):
+    update_counter.get()
+    with solara.Card(f"World fleet: {len(model.fleet.ships)} ships, {len(model.fleet.ports)} ports"):
+        with solara.Div(style={"position": "relative", "width": "100%"}):
+            solara.HTML(tag="div", unsafe_innerHTML=chart._chart_svg())
+            solara.HTML(tag="div", unsafe_innerHTML=chart.world_svg(model.fleet))
+        solara.HTML(tag="div", unsafe_innerHTML=chart.fleet_legend())
+
+
+@solara.component
+def FleetStatus(model: FleetModel):
+    update_counter.get()
+    stats = model.fleet.stats()
+    with solara.Card(f"Day {stats['hour'] // 24 + 1}, {stats['hour'] % 24:02d}:00"):
+        keys = ("ships at sea", "ships berthed", "ships anchored", "ships waiting", "ships drifting", "ships stopped")
+        _table([{key.replace("ships ", ""): stats[key] for key in keys}], "")
+        keys = ("events active", "ports closed", "queued at anchor", "reroutes", "delay h",
+                "delivered TEU", "lost TEU", "CO2 t")
+        _table([{key: f"{stats[key]:,}" for key in keys}], "")
+        solara.Markdown("**Start an event now**")
+        with solara.Row(style={"flex-wrap": "wrap", "gap": "6px"}):
+            for kind in fleet.EVENTS:
+                if kind.rate:
+                    def start(kind=kind.kind):
+                        model.trigger(kind)
+                        update_counter.value += 1
+                    solara.Button(kind.label, on_click=start, outlined=True, dense=True)
+
+
+@solara.component
+def FleetChart(model: FleetModel):
+    update_counter.get()
+    frame = model.datacollector.get_model_vars_dataframe()
+    figure = Figure(figsize=(9, 3.2))
+    axes = figure.subplots()
+    for name, colour in (("ships at sea", "#64748b"), ("ships berthed", "#0d9488"), ("ships anchored", "#d97706"),
+                         ("ships waiting", "#f59e0b"), ("ships drifting", "#dc2626"), ("events active", "#9333ea")):
+        axes.plot(frame["hour"], frame[name], color=colour, label=name, linewidth=1.5)
+    axes.set_xlabel("Simulated hour")
+    axes.set_ylabel("Count")
+    axes.legend(loc="upper right", fontsize=8, frameon=False, ncol=3)
+    axes.spines[["top", "right"]].set_visible(False)
+    figure.tight_layout()
+    solara.FigureMatplotlib(figure)
+
+
+@solara.component
+def FleetEvents(model: FleetModel):
+    update_counter.get()
+    with solara.Card("Events, newest first"):
+        solara.Markdown("_Each kind of event, and how long it lasts, follows a real disruption to shipping. "
+                        "Every port, ship and line is made up; straits and canals keep their real names._")
+        _table(model.fleet.event_rows(), "Nothing has happened yet. Press play, or start an event.")
+
+
+@solara.component
+def FleetOverview(model: FleetModel):
+    update_counter.get()
+    with solara.Column(style={"width": "100%"}):
+        FleetStatus(model)
+        FleetMap(model)
+        FleetChart(model)
+        FleetEvents(model)
+
+
+_FLEET_MODEL = FleetModel()
+
+
+@solara.component
+def FleetPage():
+    SolaraViz(
+        _FLEET_MODEL,
+        components=[(FleetOverview, 0)],
+        model_params=fleet_parameters(),
+        play_interval=200,
+        name="World fleet and events",
+    )
+
+
 routes = [
     solara.Route(path="/", component=ScreeningPage, label="Screening desk, live"),
+    solara.Route(path="arena", component=ArenaPage, label="Arena and world map"),
+    solara.Route(path="fleet", component=FleetPage, label="World fleet and events"),
 ]

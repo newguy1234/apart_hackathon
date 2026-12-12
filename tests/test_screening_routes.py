@@ -21,8 +21,11 @@ class RouteTests(unittest.TestCase):
         self.addCleanup(screening._REGISTRY["scammer"].pop, name)
 
     def test_the_ports_are_the_world_maps_ports(self):
-        self.assertEqual(set(PORTS), set(sea.PORTS))
+        # The line serves the first 42 ports of the map, in the map's order. The rest are scenery: adding
+        # them to the desk would change what every route scammer draws, and so every learner trained on one.
+        self.assertEqual(list(PORTS), list(sea.PORTS)[:42])
         self.assertEqual(len(PORTS), 42)
+        self.assertGreaterEqual(len(sea.PORTS), 100)
 
     def test_every_order_has_a_booked_route_on_the_map(self):
         record = run_screening("blue_rules_v3", seed=0, honest=1, customers=[]).record()
