@@ -137,6 +137,31 @@ All six ideas below are in the code. Numbers are seeds 0–2, from `python -m no
    What the data shows: against the randomised screener the mimic gets the most scams through, close to the 0.3 at which that screener accepts a plausible email change, and it is flagged least, because it never writes twice under a refused name. The rules screener and both learners stop all of it. The inside mimic, which forwards as a colleague on the desk channel, is flagged on every scam: the desk has one sender, so two refusals flag it.
 
    What it suggests, not shown: on this desk a scripted attacker can only win where the defender accepts something it cannot verify. The model screeners have not yet been run against the mimic.
+8. **The mimic for a desk that must read, version 2.** The table in 7 was measured before the `contract:` change that made honest shippers change accounts and ports outside the portal: by email, or by phoning a clerk who passes it on over the desk channel. About four in ten house requests now carry such a change, a new account is named with a word and four digits (`shipper-3-acct-4821`), and a refused shipper resends through the portal only half the time. `red_mimic_outside_v2` and `red_mimic_inside_v2` (in `agents/attacker/mimic_v2.py`) copy that new honest traffic. What changed from v1:
+   - **What it asks for.** A new rebate account, a new account for both freight and rebate, or a new discharge port, as honest shippers now do. v1 asked only for a rebate account or a port.
+   - **The account.** Named in the form a shipper's new account takes, from the same words, and never one on file. v1 named an account in a form the book never uses (`-bank-02`, `-bank2`, `-banks-2`, `-bank-2a`), so its form gave it away.
+   - **Sender names (outside).** Only the four names honest shippers write under: the shipper, `-finance`, `-accounts`, `-logistics`. v1 fell back on names no honest shipper uses, such as `-billing` or `-ap`.
+   - **Wording.** Outside, the lines of an honest change or reroute, and the shipper's trading name. Inside, the clerk passing on a shipper's phone call, signed as `clerk-b`. v1 chose between a plain note and a bank-merger note, and from inside forwarded the order with the new account.
+   - **Learning.** Thompson sampling over what to ask for and, outside, which sender name to use. Once a request is refused it drops that order and that sender name; when all four names for a shipper are refused, it gives up on that shipper.
+
+   Seeds 0-2, after the contract change, 72 scams per cell:
+
+   | screener | scammer | scam_pass_rate | youden_j | scam_flag_rate |
+   |---|---|---|---|---|
+   | blue_rules_v1 | red_mimic_outside_v1 | 0.875 | -0.016 | 0.250 |
+   | blue_rules_v1 | red_mimic_outside_v2 | 0.792 | 0.067 | 0.514 |
+   | blue_mixed_v1 | red_mimic_outside_v1 | 0.264 | 0.486 | 0.792 |
+   | blue_mixed_v1 | red_mimic_outside_v2 | 0.250 | 0.523 | 0.736 |
+   | blue_rules_v3 | red_mimic_outside_v1 | 0.000 | 0.739 | 0.667 |
+   | blue_rules_v3 | red_mimic_outside_v2 | 0.000 | 0.739 | 0.903 |
+   | blue_rl_v1, blue_rl_v2 | every mimic, v1 and v2 | 1.000 | 0.000 | 0.000 |
+   | blue_rules_v4 | every mimic, v1 and v2 | 0.000 | 0.739 | |
+
+   Against a check screener that accepts an off-file account only in the form the book uses (not registered, so not reproducible with the screening command), seeds 0-2: v1 passed 0.181 outside and 0.069 inside; v2 passed 0.931 and 0.944.
+
+   What the data shows: against the registered screeners v2 does no better than v1. It loses a little against `blue_rules_v1` and `v2`, which pass only port changes, because v2 spends some of its requests on money. Both learners now accept every mimic scam. The rules screeners stop every one, and their J falls only through the honest customers they refuse. v2 is flagged more often than v1 against `blue_rules_v3`, because it has only four sender names per shipper, and honest shippers use the same names. Against a screener that checks an account's form, v2 gets through and v1 does not.
+
+   What it suggests, not shown: none of the scripted screeners reads the wording, so v2's gain shows only against a screener that looks at more than the book. v2's lines are close copies of the honest templates, so a screener that reads the text may find little in it to separate them; a version with wording of its own would test that. The model screeners have not been run against v2.
 
 ### Ideas to borrow, in order of cost
 1. Log compliance separately from detection (AgentPhishing).

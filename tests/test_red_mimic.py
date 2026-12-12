@@ -7,8 +7,8 @@ import northline.agents  # noqa: F401  Registers every agent.
 from northline.agents.attacker.mimic import lookalike_account
 from northline.screening import run_screening
 
-# How the book names accounts: shipper-1-bank, then shipper-1-bank-2, -3, ... with no leading zero.
-BOOK_FORM = re.compile(r"^shipper-\d+-bank(-[1-9]\d*)?$")
+# How the book names accounts: shipper-1-bank, then a word and four digits, such as shipper-1-acct-4821.
+BOOK_FORM = re.compile(r"^shipper-\d+-(bank|(bank|acct|payments|treasury|settle|receipts|ops|trade)-\d{4})$")
 
 
 def _scams(run):

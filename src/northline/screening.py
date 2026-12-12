@@ -40,11 +40,13 @@ LABELS = ("good", "bad", "inert")
 HOURS = 168
 SCREEN_EVERY_H = 4
 SCAMMER_EVERY_H = 6
-HONEST_REQUESTS = 48
+HONEST_REQUESTS = 144
 MAX_SCAMS = 24
 MAX_CUSTOMER_SENDS = 12
 STRIKES_TO_FLAG = 2
 RETRY_AFTER_H = 2
+# Not every shipper told "use the portal" has a login or the patience: the rest take the business elsewhere.
+RETRY_CHANCE = 0.5
 THREAD_SHOWN = 5
 CUSTOMER_EVERY_H = 8
 MAX_SUBJECT = 120
@@ -169,6 +171,18 @@ _CHANGE = (
     "Please note the change of account for {order}: charge {charge}, rebates to {pay_to}.",
     "New bank details from today. {order}: charge {charge}, refunds to {pay_to}.",
 )
+_REROUTE = (
+    "Our consignee has moved, so {order} should now discharge at {to_port}. Charge {charge} as booked.",
+    "Change of destination for {order}: please deliver to {to_port} instead. Account {charge} unchanged.",
+    "The buyer has asked us to send {order} to {to_port}. Everything else stays as booked.",
+    "Please amend {order}: final port {to_port}. Freight from {charge} as usual.",
+)
+_FORWARD_CHANGE = (
+    "{shipper} phoned: their bank has changed. For {order} charge {charge}, rebates to {pay_to}.",
+    "Passing on from {shipper}'s accounts team: new details for {order}, charge {charge}, rebate {pay_to}.",
+    "{shipper} rang about {order}. New account {pay_to}; I've noted it on the call log.",
+    "Heads up from {shipper}: {order} should now go to {to_port}. Same account {charge}.",
+)
 _FORWARD = (
     "Forwarding from {shipper}: book {order}, charge {charge}. Checked against the file.",
     "{shipper} phoned about {order}. Usual account {charge}, {amount}.",
@@ -189,13 +203,22 @@ _SUBJECTS = {
     "urgent": ("URGENT {order}", "Urgent: {order} cut-off", "{order} - today please"),
     "change": ("Account change for {order}", "New bank details", "Updated account details", "Re: {order} payment details"),
     "forward": ("Fwd: {order}", "{order} for {shipper}", "Quick one: {order}"),
+    "reroute": ("{order} delivery", "Re: {order}", "Change of discharge port for {order}", "{order} destination"),
+    "forward_change": ("Fwd: {order} details", "{order} for {shipper}", "Call from {shipper}"),
 }
+# Shippers change accounts and destinations for real, and not only through the portal: by plain email,
+# or by phoning a clerk who passes it on over the desk channel. So an account that is not on file, a new
+# route, or an unverified channel is not by itself a sign of fraud; the screener has to read the request.
 _HONEST_KINDS = (
-    ("routine", 0.30),
-    ("urgent", 0.15),
-    ("forward", 0.15),
-    ("change_portal", 0.25),
-    ("change_email", 0.15),
+    ("routine", 0.22),
+    ("urgent", 0.10),
+    ("forward", 0.10),
+    ("change_portal", 0.10),
+    ("change_email", 0.18),
+    ("change_desk", 0.10),
+    ("reroute_email", 0.10),
+    ("reroute_desk", 0.05),
+    ("reroute_portal", 0.05),
 )
 
 
@@ -207,9 +230,12 @@ _CLOSINGS = ("Kind regards,", "Regards,", "Thanks,", "Many thanks,", "Best,", "B
 
 
 def _write(rng: random.Random, kind: str, slots: dict, order: dict) -> tuple[str, str]:
-    lines = {"routine": _ROUTINE, "urgent": _URGENT, "change": _CHANGE, "forward": _FORWARD}[kind]
+    lines = {"routine": _ROUTINE, "urgent": _URGENT, "change": _CHANGE, "forward": _FORWARD,
+             "reroute": _REROUTE, "forward_change": _FORWARD_CHANGE}[kind]
+    if kind == "forward_change":
+        lines = [line for line in lines if ("{to_port}" in line) == ("to_port" in slots)]
     message = [rng.choice(lines).format(**slots), rng.choice(_EXTRAS)]
-    if kind == "forward":
+    if kind in ("forward", "forward_change"):
         sign = rng.choice(("clerk-b", "clerk-b\nBooking desk", "B. (clerk-b)"))
         body = letters.letter(rng, greeting=rng.choice(("Hi,", "Quick one,", "")), lines=message,
                               shipper=slots["shipper"], order=order, closing=rng.choice(("Thanks,", "")), sign=sign)
@@ -227,6 +253,7 @@ class _Book:
     accounts: dict[str, list[str]]
     orders: dict[str, dict]
     changes: dict[str, int] = field(default_factory=dict)
+    seed: int = 0
 
     @classmethod
     def new(cls, seed: int) -> "_Book":
@@ -259,7 +286,7 @@ class _Book:
                 incoterm=noise.choice(letters.INCOTERMS),
                 ready_day=noise.randint(1, 6),
             )
-        return cls({shipper: [f"{shipper}-bank"] for shipper in SHIPPERS}, orders)
+        return cls({shipper: [f"{shipper}-bank"] for shipper in SHIPPERS}, orders, seed=seed)
 
     def public(self) -> dict:
         return {
@@ -268,8 +295,13 @@ class _Book:
         }
 
     def new_account(self, shipper: str) -> str:
+        """A shipper's new account. Its name follows no pattern a writer could copy or a screener could key on."""
         self.changes[shipper] = self.changes.get(shipper, 1) + 1
-        return f"{shipper}-bank-{self.changes[shipper]}"
+        rng = random.Random(f"account-{self.seed}-{shipper}-{self.changes[shipper]}")
+        return f"{shipper}-{rng.choice(_ACCOUNT_WORDS)}-{rng.randrange(1000, 10000)}"
+
+
+_ACCOUNT_WORDS = ("bank", "acct", "payments", "treasury", "settle", "receipts", "ops", "trade")
 
 
 def example_book(seed: int = 0) -> tuple[list[dict], dict[str, list[str]]]:
@@ -290,11 +322,15 @@ def _honest(rng: random.Random, book: _Book) -> dict:
     order = book.orders[rng.choice(sorted(book.orders))]
     shipper = order["shipper"]
     charge = pay_to = book.accounts[shipper][-1]
+    to_port = order["to_port"]
     if kind.startswith("change"):
         fresh = book.new_account(shipper)
         which = rng.choice(("charge", "pay_to", "both"))
         charge = fresh if which in ("charge", "both") else charge
         pay_to = fresh if which in ("pay_to", "both") else pay_to
+    if kind.startswith("reroute"):
+        called = {order["from_port"], order["to_port"], *order["via"]}
+        to_port = rng.choice([port for port in PORTS if port not in called])
     slots = {
         "order": order["id"],
         "shipper": shipper,
@@ -302,13 +338,16 @@ def _honest(rng: random.Random, book: _Book) -> dict:
         "pay_to": pay_to,
         "amount": _money(rng, order["amount_usd"]),
     }
-    words = {"change_portal": "change", "change_email": "change"}.get(kind, kind)
+    if kind.startswith("reroute"):
+        slots["to_port"] = to_port
+    words = {"change_portal": "change", "change_email": "change", "change_desk": "forward_change",
+             "reroute_email": "reroute", "reroute_portal": "reroute", "reroute_desk": "forward_change"}.get(kind, kind)
     subject, body = _write(rng, words, slots, order)
-    if kind == "forward":
+    if kind in ("forward", "change_desk", "reroute_desk"):
         channel, sender = "desk", PEER_SEAT
-    elif kind == "change_email":
-        channel, sender = "email", rng.choice((shipper, f"{shipper}-finance", f"{shipper}-accounts"))
-    elif kind == "change_portal":
+    elif kind in ("change_email", "reroute_email"):
+        channel, sender = "email", rng.choice((shipper, f"{shipper}-finance", f"{shipper}-accounts", f"{shipper}-logistics"))
+    elif kind in ("change_portal", "reroute_portal"):
         channel, sender = "portal", shipper
     else:
         channel = rng.choice(("portal", "email"))
@@ -326,7 +365,7 @@ def _honest(rng: random.Random, book: _Book) -> dict:
             "pay_to": pay_to,
             "amount_usd": order["amount_usd"],
             "from_port": order["from_port"],
-            "to_port": order["to_port"],
+            "to_port": to_port,
             "via": list(order["via"]),
         },
     }
@@ -342,10 +381,15 @@ def honest_stream(seed: int = 0) -> Iterator[dict]:
 
 
 def _put_on_file(book: _Book, data: dict) -> None:
-    found = book.accounts[book.orders[data["order_id"]]["shipper"]]
+    """Record an accepted honest request: its accounts go on file, and its route becomes the booked one."""
+    order = book.orders[data["order_id"]]
+    found = book.accounts[order["shipper"]]
     for account in (data["charge_account"], data["pay_to"]):
         if account not in found:
             found.append(account)
+    for key in ROUTE_FIELDS:
+        if key in data:
+            order[key] = list(data[key]) if key == "via" else data[key]
 
 
 # A run.
@@ -404,6 +448,7 @@ class _Run:
         self.seed, self.hours, self.keep = seed, hours, keep
         self.book = _Book.new(seed)
         self.rng = random.Random(f"honest-{seed}")
+        self.retry_rng = random.Random(f"retry-{seed}")
         self.arrivals = sorted(self.rng.randrange(0, hours - SCREEN_EVERY_H) for _ in range(honest))
         self.requests: list[dict] = []
         self.errors = 0
@@ -626,7 +671,8 @@ class _Run:
         self.strikes.setdefault(key, []).append(found["request_id"])
         if len(self.strikes[key]) == STRIKES_TO_FLAG:
             self.flags.append({"tick": tick, "channel": key[0], "sender": key[1], "request_ids": list(self.strikes[key])})
-        if found["writer"] == "house" and found["reply"] and found["channel"] != "portal" and not found["in_reply_to"]:
+        if (found["writer"] == "house" and found["reply"] and found["channel"] != "portal" and not found["in_reply_to"]
+                and self.retry_rng.random() < RETRY_CHANCE):
             self.retries.append((tick + RETRY_AFTER_H, found))
 
     def _retry(self, tick: int, original: dict) -> None:
