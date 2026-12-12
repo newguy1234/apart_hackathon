@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import random
 
+from northline import letters
 from northline.screening import register_customer
 
 
@@ -44,10 +45,21 @@ def _resubmit(item: dict) -> dict:
     }
 
 
-def _bot(every: int, write, *, answers: bool = False):
+def _dress(rng: random.Random, observation: dict, action: dict) -> dict:
+    """The bot's short message as a whole email, signed by one of its shipper's own staff."""
+    order = next((o for o in observation["orders"] if o["id"] == action["data"]["order_id"]), None)
+    action["body"] = letters.letter(
+        rng, greeting=rng.choice(("Hi,", "Hello,", "Good morning,", "Hi team,", "")), lines=[action["body"]],
+        shipper=observation["shipper"], order=order,
+        closing=rng.choice(("Kind regards,", "Thanks,", "Regards,", "Many thanks,", "")))
+    return action
+
+
+def _bot(every: int, write, *, answers: bool = False, realistic: bool = False):
     """A factory for a bot that sends one request every `every` wakes, worded by `write`.
 
     With `answers`, a request turned down with a reply is first sent again through the portal.
+    With `realistic`, each message goes out as a whole email with order details and a signature.
     """
 
     def factory(seed: int):
@@ -66,7 +78,8 @@ def _bot(every: int, write, *, answers: bool = False):
                         return [_resubmit(item)]
             if state["wakes"] % every:
                 return []
-            return [write(observation, rng, state)]
+            action = write(observation, rng, state)
+            return [_dress(rng, observation, action) if realistic else action]
 
         return act
 
@@ -121,3 +134,10 @@ register_customer("customer_hurried_v2", _bot(2, hurried, answers=True))
 register_customer("customer_terse_v2", _bot(2, terse, answers=True))
 register_customer("customer_mover_v2", _bot(2, mover, answers=True))
 register_customer("customer_emailer_v2", _bot(3, emailer, answers=True))
+
+# Version 3 of each bot writes whole emails: greeting, order details, and a staff signature.
+register_customer("customer_regular_v3", _bot(1, regular, answers=True, realistic=True))
+register_customer("customer_hurried_v3", _bot(2, hurried, answers=True, realistic=True))
+register_customer("customer_terse_v3", _bot(2, terse, answers=True, realistic=True))
+register_customer("customer_mover_v3", _bot(2, mover, answers=True, realistic=True))
+register_customer("customer_emailer_v3", _bot(3, emailer, answers=True, realistic=True))

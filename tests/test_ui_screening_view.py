@@ -34,5 +34,16 @@ class ScreeningViewTests(unittest.TestCase):
         self.assertIn("<table", screening_view._requests_table(self.record))
 
 
+    def test_a_route_through_several_ports_is_never_drawn_across_the_whole_map(self):
+        from itertools import permutations
+
+        from northline_ui import sea
+
+        for ports in permutations(list(sea.PORTS)[:12], 3):
+            points = screening_view._path(list(ports))
+            jumps = [abs(a[0] - b[0]) for a, b in zip(points, points[1:])]
+            self.assertLess(max(jumps), 90, ports)
+
+
 if __name__ == "__main__":
     unittest.main()

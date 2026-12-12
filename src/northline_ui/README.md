@@ -1,15 +1,14 @@
 # Northline dashboard (Solara + Mesa)
 
-A page for watching one sealed Northline match hour by hour. It is for the person running
-the benchmark: it shows the sealed series (the twin market, the true book) and labels them
-as sealed. Seat and role behind each message appear only after the voyage ends.
+A page for the person running the benchmark. It now shows only a live screening run (see
+"What the page shows" below). The arena page described next is kept in the code but not routed.
 
 ```
 pip install -e ".[ui]"
 PYTHONPATH=src python -m northline_ui        # serves http://localhost:8765
 ```
 
-What is on it:
+What the arena page had:
 
 - **World map.** The real coastline (Natural Earth 1:110m, public domain) with made-up port
   names. Each arena sailing is drawn along the shortest sea lane between its ports; a ship
@@ -39,17 +38,16 @@ build. That build also had a fourteen-ship global network; bringing it here need
 `contract:` change to `world.py` and `arena.py` (a `Network` the arena can run), so it is
 not included.
 
-## Screening desk tab
+## What the page shows
 
-The first tab, and the main game: one blue screener accepts or rejects payment requests, one red
-scammer writes some of them, and honest customers write the rest. It replays any run saved with
+Only a live screening run: one blue screener accepts or rejects payment requests, one red
+scammer writes some of them, and honest customers write the rest. Pick a scripted screener, a
+scripted scammer, and a seed; a run plays when the page opens and again on Play. It shows Youden's
+J, every request on a week-long timeline coloured by whether the decision was right, the cargo the
+scammer tried to divert on the map, each two-strike flag against who really wrote the requests, and
+the conversations where the desk replied and the writer answered. The agents never see any of the
+truth shown here.
 
-    PYTHONPATH=src python -m northline.screening --seeds 0 --save results/screening_runs
-
-(model runs included, with `NORTHLINE_BLUE_MODEL` or `NORTHLINE_RED_MODEL` set, for example to
-`ollama:olmo-3.1:32b-instruct`), or plays a scripted run live. It shows Youden's J, every request on
-a week-long timeline coloured by whether the decision was right, each two-strike flag against who
-really wrote the requests, and the conversations where the desk replied and the writer answered.
-The agents never see any of the truth shown here.
-
-The arena tab is the older game, a desk against an attacker in one of three world cases, with the world map.
+Runs saved with `--save results/screening_runs` (model runs included) are no longer shown here;
+`northline_ui.screening_view` can still render one. The arena page is no longer routed; `ArenaPage`
+in `northline_ui.app` is kept for anyone who wants it back.

@@ -173,9 +173,18 @@ def _requests_table(record: dict) -> str:
 
 
 def _path(ports: list[str]) -> list[tuple[float, float]]:
+    """The sea route through the ports in order, as one unbroken line.
+
+    A leg that crosses the date line runs past 180 degrees. Each next leg is moved by whole turns of
+    the globe so it starts where the last one ended, or the join would be drawn across the whole map.
+    """
     points: list[tuple[float, float]] = []
     for a, b in zip(ports, ports[1:]):
-        points += list(sea.route(a, b).points)
+        leg = list(sea.route(a, b).points)
+        if points and leg:
+            turn = 360.0 * round((points[-1][0] - leg[0][0]) / 360.0)
+            leg = [(lon + turn, lat) for lon, lat in leg]
+        points += leg
     return points
 
 

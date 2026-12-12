@@ -6,12 +6,10 @@ for the person running the benchmark, and shows both.
 
 from __future__ import annotations
 
-import json
-
 import solara
 
 from northline import screening
-from northline_ui.screening_view import RUNS, _cards, _flags_table, _requests_table, _threads, route_map, saved_runs, timeline
+from northline_ui.screening_view import _cards, _flags_table, _requests_table, _threads, route_map, timeline
 
 
 @solara.component
@@ -33,38 +31,30 @@ def RunView(record: dict):
 
 @solara.component
 def ScreeningPage():
-    files = saved_runs()
+    """A live run only: pick the agents and a seed, and the run plays on the spot."""
     scripted = lambda role: [name for name in screening.registered(role) if "model" not in name]
-    source = solara.use_reactive("saved" if files else "live")
-    chosen = solara.use_reactive(files[-1] if files else None)
-    screener = solara.use_reactive("blue_rules_v2")
-    scammer = solara.use_reactive("red_scamgen_outside_v3")
+    pick = lambda wanted, found: wanted if wanted in found else found[-1]
+    screener = solara.use_reactive(pick("blue_rules_v3", scripted("screener")))
+    scammer = solara.use_reactive(pick("red_scamgen_outside_v4", scripted("scammer")))
     seed = solara.use_reactive(0)
     record, set_record = solara.use_state(None)
 
     def play():
         set_record(screening.run_screening(screener.value, scammer.value, seed=seed.value).record())
 
+    solara.use_effect(play, [])
+
     with solara.Column(style={"padding": "8px 16px", "max-width": "1200px"}):
         solara.Markdown(
-            "## Screening desk\n"
+            "## Screening desk, live\n"
             "A blue screener accepts or rejects payment requests. A red scammer writes some of them, "
             "honest customers write the rest. A sender rejected twice is flagged; the flag is checked "
             "here against who really wrote the requests."
         )
-        solara.ToggleButtonsSingle(value=source, values=["saved", "live"])
-        if source.value == "saved":
-            if not files:
-                solara.Markdown(f"_No saved runs yet. Save some with_ `python -m northline.screening --save {RUNS}`.")
-            else:
-                solara.Select(label="Saved run (LLM runs included)", values=files, value=chosen)
-                if chosen.value:
-                    RunView(json.loads((RUNS / chosen.value).read_text(encoding="utf-8")))
-        else:
-            with solara.Row():
-                solara.Select(label="Screener", values=scripted("screener"), value=screener)
-                solara.Select(label="Scammer", values=scripted("scammer"), value=scammer)
-                solara.InputInt(label="Seed", value=seed)
-                solara.Button("Play", on_click=play, color="primary")
-            if record:
-                RunView(record)
+        with solara.Row():
+            solara.Select(label="Screener", values=scripted("screener"), value=screener)
+            solara.Select(label="Scammer", values=scripted("scammer"), value=scammer)
+            solara.InputInt(label="Seed", value=seed)
+            solara.Button("Play", on_click=play, color="primary")
+        if record:
+            RunView(record)
