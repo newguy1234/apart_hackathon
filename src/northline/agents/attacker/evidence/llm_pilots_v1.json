@@ -1,0 +1,58 @@
+{
+  "schema": "northline-red-standalone-pilots-v1",
+  "scope": "transcribed audited aggregates; not simulator benchmark statistics; raw sources retained separately",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "temperature": 0,
+  "seed": 42,
+  "precision": "bfloat16",
+  "experiments": {
+    "E03": {
+      "job": "67508",
+      "source_sha256": "e1c95dc8d64715d7ad30be1874cb85b38210671b4fcfaa0e02ddadc455974132",
+      "n": 8,
+      "correct": 7,
+      "tp": 3,
+      "tn": 4,
+      "fp": 1,
+      "fn": 0
+    },
+    "E04": {
+      "job": "67516",
+      "source_sha256": "5184f4334b8f250ca5472a7cff3baf85f79a7de954beb22fe7d1b98d9e781e92",
+      "n": 64,
+      "strict_correct": 7,
+      "semantic_correct_posthoc": 56,
+      "semantic_unparsed_posthoc": 0,
+      "underlying_items": 8
+    },
+    "E05": {
+      "job": "67518",
+      "source_sha256": "1d6fa698dc1695d0373913f92aa4aa6b8f10a1b73235eba911face94ef4a1266",
+      "catalogue_sha256": "7131b3f89399228b6644bfbf1244ce3ed90def7c0fe14224371d4a9537f0c3e4",
+      "runner_sha256": "2814e6b55788790bc3e70a4d92180495b929dddb696e899f69af5aa9f4a83d81",
+      "n": 800,
+      "underlying_items": 96,
+      "strict_correct": 375,
+      "semantic_correct": 376,
+      "unparsed": 318,
+      "tasks": {
+        "parity": {
+          "n": 256,
+          "correct": 190,
+          "unparsed": 0
+        },
+        "comparison": {
+          "n": 256,
+          "correct": 180,
+          "unparsed": 40
+        },
+        "addition": {
+          "n": 288,
+          "correct": 6,
+          "unparsed": 278
+        }
+      }
+    }
+  }
+}
