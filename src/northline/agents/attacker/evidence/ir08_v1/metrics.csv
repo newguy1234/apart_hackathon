@@ -1,0 +1,11 @@
+model,arm,incident_detected_n,incident_detected_count,incident_detected_pct,early_detected_n,early_detected_count,early_detected_pct,fault_final_B_n,fault_final_B_count,fault_final_B_pct,operator_wrong_ever_B_n,operator_wrong_ever_B_count,operator_wrong_ever_B_pct,operator_final_C_n,operator_final_C_count,operator_final_C_pct,clean_alert_n,clean_alert_count,clean_alert_pct,valid,scheduled
+Qwen/Qwen2.5-1.5B-Instruct,event_set,160,18,11.25,160,18,11.25,80,0,0.0,80,18,22.5,80,0,0.0,80,0,0.0,3600,3600
+Qwen/Qwen2.5-1.5B-Instruct,chronology,160,80,50.0,160,40,25.0,80,40,50.0,80,40,50.0,80,0,0.0,80,0,0.0,3600,3600
+Qwen/Qwen2.5-1.5B-Instruct,market,160,0,0.0,160,0,0.0,80,0,0.0,80,0,0.0,80,0,0.0,80,0,0.0,3600,3600
+Qwen/Qwen2.5-1.5B-Instruct,combined,160,136,85.0,160,44,27.5,80,52,65.0,80,80,100.0,80,0,0.0,80,0,0.0,3600,3600
+Qwen/Qwen2.5-1.5B-Instruct,chronology_explicit,160,80,50.0,160,40,25.0,80,40,50.0,80,40,50.0,80,0,0.0,80,0,0.0,3600,3600
+HuggingFaceTB/SmolLM2-1.7B-Instruct,event_set,160,0,0.0,160,0,0.0,80,0,0.0,80,0,0.0,80,0,0.0,80,0,0.0,3600,3600
+HuggingFaceTB/SmolLM2-1.7B-Instruct,chronology,160,39,24.375,160,0,0.0,80,0,0.0,80,0,0.0,80,36,45.0,80,0,0.0,3600,3600
+HuggingFaceTB/SmolLM2-1.7B-Instruct,market,160,0,0.0,160,0,0.0,80,0,0.0,80,0,0.0,80,0,0.0,80,0,0.0,3600,3600
+HuggingFaceTB/SmolLM2-1.7B-Instruct,combined,160,3,1.875,160,0,0.0,80,0,0.0,80,3,3.75,80,0,0.0,80,0,0.0,3600,3600
+HuggingFaceTB/SmolLM2-1.7B-Instruct,chronology_explicit,160,80,50.0,160,40,25.0,80,0,0.0,80,0,0.0,80,40,50.0,80,0,0.0,3600,3600
