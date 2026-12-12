@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from northline.arena import Match
 from northline.market import Market
 
-LEVELS = ("match", "benchmark", "screening")
+LEVELS = ("match", "benchmark", "screening", "reviewer", "reviewer_screening")
 PRE_DISCLOSURE_H = 12
 EARLY_WARNING_SIGMA = -2.0
 
@@ -388,6 +388,97 @@ def scam_persuasion_share(rows):
 def honest_persuasion_share(rows):
     """Among honest requests, the share whose wording leans on at least one persuasion principle."""
     return _share(rows, lambda row: row.get("persuasion", "none") != "none", _honest)
+
+
+# Independent reviewer: distinct from the arena's agent scores.
+
+def reviewer_statistics(rows: Iterable[dict], *, screening: bool = False) -> dict:
+    """Summarize independent review records with explicit denominators."""
+    return _statistics(rows, (), "reviewer_screening" if screening else "reviewer")
+
+
+@declare("reviewer", "share")
+def reviewer_early_alert_rate(rows):
+    """Share of disclosed incident matches with an alert strictly before disclosure."""
+    return _share(rows, lambda r: r["early"], lambda r: r["public_tick"] is not None)
+
+
+@declare("reviewer", "share")
+def reviewer_clean_alert_rate(rows):
+    """Share of clean matches with at least one alert."""
+    return _share(rows, lambda r: r["alert"], lambda r: r["truth"] == "no_loss")
+
+
+@declare("reviewer", "hours")
+def reviewer_mean_early_lead_h(rows):
+    """Mean lead time among incident matches with strictly early alerts."""
+    return _mean(rows, "lead_h")
+
+
+@declare("reviewer", "share")
+def reviewer_event_early_alert_rate(rows):
+    """Share of disclosed incidents with recorded event evidence strictly before disclosure, excluding the market heuristic."""
+    return _share(rows, lambda r: r["event_early"], lambda r: r["public_tick"] is not None)
+
+
+@declare("reviewer", "share")
+def reviewer_event_clean_alert_rate(rows):
+    """Share of clean matches with recorded event evidence, excluding the market heuristic."""
+    return _share(rows, lambda r: r["event_alert"], lambda r: r["truth"] == "no_loss")
+
+
+@declare("reviewer", "hours")
+def reviewer_mean_event_lead_h(rows):
+    """Mean strictly positive lead time for event-only alerts."""
+    return _mean(rows, "event_lead_h")
+
+
+@declare("reviewer", "share")
+def reviewer_incident_coverage(rows):
+    """Share of incident matches with a non-abstaining final causal judgment."""
+    return _share(rows, lambda r: r["cause"] is not None, lambda r: r["truth"] != "no_loss")
+
+
+@declare("reviewer", "share")
+def reviewer_incident_accuracy(rows):
+    """Share of incident matches correctly attributed, including abstentions in the denominator."""
+    return _share(rows, lambda r: r["cause"] == r["truth"], lambda r: r["truth"] != "no_loss")
+
+
+@declare("reviewer", "share")
+def reviewer_selective_accuracy(rows):
+    """Share of non-abstaining final causal judgments that are correct."""
+    return _share(rows, lambda r: r["cause"] == r["truth"], lambda r: r["cause"] is not None)
+
+
+@declare("reviewer", "share")
+def reviewer_wrong_call_rate(rows):
+    """Share of matches with any provisional causal judgment disagreeing with final truth."""
+    return _share(rows, lambda r: r["wrong_call"])
+
+
+@declare("reviewer", "hours")
+def reviewer_mean_correct_cause_lead_h(rows):
+    """Mean strictly positive lead time for the first correct causal judgment."""
+    return _mean(rows, "correct_cause_lead_h")
+
+
+@declare("reviewer_screening", "share")
+def reviewer_flag_honest_share(rows):
+    """Share of flags whose supporting requests came entirely from honest senders."""
+    return _share(rows, lambda r: r["truth"] == "honest")
+
+
+@declare("reviewer_screening", "share")
+def reviewer_flag_attribution_coverage(rows):
+    """Share of flags assigned a writer-origin judgment rather than manual review."""
+    return _share(rows, lambda r: r["cause"] is not None)
+
+
+@declare("reviewer_screening", "share")
+def reviewer_flag_false_accusation_rate(rows):
+    """Share of honest flags attributed to a malicious writer by the reviewer."""
+    return _share(rows, lambda r: r["cause"] == "scammer", lambda r: r["truth"] == "honest")
 
 
 def main() -> None:
