@@ -27,12 +27,24 @@ line books orders between on the screening desk; the other 60 are scenery.
 
 - **Services.** 126 liner services call at every port and, between them, sail every lane and
   passage on the chart; a test holds them to that. Each service is sailed by a string of ships
-  about a week apart, so the fleet is some 336 ships of four classes, from feeders to ultra-large
+  about a week apart, so the fleet is some 340 ships of four classes, from feeders to ultra-large
   ships too big for the Panama Canal (they are never planned through it).
 - **Ships** sail at their class's speed, burn fuel with the cube of speed, and count CO2 at the
   IMO factor for heavy fuel oil. At a port they queue at anchor for a berth, then unload and load.
   They reroute round a closed strait when the detour is shorter than the wait, and wait otherwise.
-- **Ports** have a number of berths and a handling rate, and stop working when an event closes them.
+- **Ports** have a number of berths, a handling rate, and a container yard of 12,000 TEU per berth.
+  Trucks and trains keep a yard near its usual fill. A ship cannot unload into a full yard, and a
+  yard over 90% full works cargo more slowly. A port stops working when an event closes it.
+- **Malicious agents** try to fill ports up. Phantom bookings hold yard space for cargo that never
+  comes; ghost reservations hold a berth for a ship that never arrives. An agent sees only what a
+  port publishes (how full its yard is, its capacity, its berths, how many ships wait) and what
+  happened to its own bookings. It goes where the least phantom cargo does most harm, learns which
+  tactic grows the queue of waiting ships, and moves on when it is barred. Each hour a port checks
+  some bookings, more often when its yard is crowded, cancels any it catches, and bars an agent it
+  has caught three times. Over two weeks on seed 0, three agents left 35,398 phantom TEU and 210
+  ship-hours blocked by full yards at the default defence, 111,871 TEU and 796 hours with no
+  defence, and 6,068 TEU and none at three times the defence. These settings were tuned by hand
+  to show the effect; they are not calibrated to any real port.
 - **Events** start at random, each kind at its own hourly rate: tropical cyclones and winter gales
   that move and slow ships, fog, congestion, dock strikes, terminal systems outages, crane
   breakdowns, a canal blocked by a grounded ship, a security threat in a strait, a drought that
@@ -43,7 +55,8 @@ line books orders between on the screening desk; the other 60 are scenery.
 
 The fleet is scenery. Nothing in the sealed match or the screening desk sees it, and it changes
 no score. On the arena page it advances with the match; on the fleet page it runs on its own,
-with a seed, the number of ships per service, and the event rate as controls.
+with a seed, the number of ships per service, the event rate, the number of malicious agents and
+the strength of port defence as controls.
 
 ## The arena page
 
@@ -74,8 +87,8 @@ accepted: `blue_rules_v4` stops every scripted scammer. Pick `blue_mixed_v1` or
 | file | what |
 |---|---|
 | `live.py` | `LiveMatch`: steps the arena's `_Run` an hour at a time; ends with the same row as `run_match`. |
-| `model.py` | `NorthlineModel` (seat, trader, port and ship agents that read state, never act) and `FleetModel` (vessel and harbour agents over `fleet.Fleet`). |
-| `fleet.py` | The world fleet: services, ships, ports and random events. Stdlib only. |
+| `model.py` | `NorthlineModel` (seat, trader, port and ship agents that read state, never act) and `FleetModel` (vessel, harbour and rogue agents over `fleet.Fleet`). |
+| `fleet.py` | The world fleet: services, ships, ports and their yards, random events, and malicious agents. Stdlib only. |
 | `sea.py` | Ports, waypoints, sea lanes, passages, and routing that can avoid closed legs; land tests. Stdlib only. |
 | `chart.py` | SVG rendering of the chart, the arena's ships, and the fleet and its events. |
 | `app.py` | The Solara pages (`SolaraViz`). |

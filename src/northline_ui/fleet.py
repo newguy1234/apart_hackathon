@@ -25,6 +25,9 @@ from northline_ui import sea
 
 CO2_PER_T_FUEL = 3.114  # The IMO emission factor for heavy fuel oil, t CO2 per t of fuel.
 WEEK_H = 168
+YARD_TEU_PER_BERTH = 12_000
+DWELL_H = 72.0  # How fast trucks and trains bring a yard back to its usual fill.
+YARD_SLOW = 0.9  # Above this share full, a yard's cranes work slower.
 
 
 @dataclass(frozen=True)
@@ -125,6 +128,16 @@ EVENTS = (
     EventKind("customs", "Customs hold", "ship", 1 / 28, (12, 48),
               "The ship is held at its berth.",
               "Inspections that hold cargo and ships in port."),
+    # What malicious agents do. They are not drawn at random: the agents choose them.
+    EventKind("phantom", "Phantom bookings", "attack", 0.0, (0, 0),
+              "Yard space is held for cargo that never comes; when the yard is full, ships cannot unload.",
+              "Bookings that hold terminal space and never show up, and containers abandoned at terminals."),
+    EventKind("ghost_berth", "Ghost berth reservation", "attack", 0.0, (0, 0),
+              "A berth is held for a ship that never arrives, so real ships wait at anchor.",
+              "Berth windows booked for calls that do not happen."),
+    EventKind("caught", "Malicious bookings caught", "attack", 0.0, (0, 0),
+              "The port cancels the agent's bookings and bars it after three catches.",
+              "Terminals checking booking credentials and charging for no-shows."),
 )
 EVENT = {item.kind: item for item in EVENTS}
 PORT_CLOSING = {"fog", "strike", "cyber"}
@@ -225,6 +238,27 @@ class Port:
     calls: int = 0
     handled_teu: float = 0.0
     closed: str = ""  # Why it is not working this hour, if it is not.
+    yard_capacity_teu: float = 0.0
+    yard_teu: float = 0.0  # Real boxes in the yard.
+    usual_fill: float = 0.6
+    phantom: list["Booking"] = field(default_factory=list)
+    ghosts: list["Booking"] = field(default_factory=list)
+    blocked_h: int = 0  # Ship-hours a berthed ship could not unload because the yard was full.
+    wait_h: int = 0  # Ship-hours spent at anchor waiting for a berth.
+    barred: set[int] = field(default_factory=set)
+
+    @property
+    def phantom_teu(self) -> float:
+        return sum(item.teu for item in self.phantom)
+
+    @property
+    def fill(self) -> float:
+        """The share of the yard taken, by real boxes and by phantom bookings."""
+        return (self.yard_teu + self.phantom_teu) / self.yard_capacity_teu
+
+    @property
+    def free_berths(self) -> int:
+        return self.berths - len(self.ghosts)
 
     @property
     def lon(self) -> float:
@@ -249,7 +283,8 @@ class Ship:
     reason: str = ""
     until: int = 0
     cargo_teu: float = 0.0
-    work_left: float = 0.0
+    unload_left: float = 0.0
+    load_left: float = 0.0
     fuel_t: float = 0.0
     delay_h: float = 0.0
     planned_h: float = 0.0
@@ -272,6 +307,43 @@ class Ship:
     @property
     def co2_t(self) -> float:
         return self.fuel_t * CO2_PER_T_FUEL
+
+    @property
+    def work_left(self) -> float:
+        return self.unload_left + self.load_left
+
+
+@dataclass
+class Booking:
+    """Yard space or a berth that a malicious agent holds at a port, for cargo or a ship that never comes."""
+
+    id: int
+    agent: int
+    port: str
+    teu: float = 0.0
+    until: int = 0  # For a berth: when the reservation lapses on its own.
+
+
+@dataclass
+class Squatter:
+    """A malicious agent that tries to fill ports up with bookings that never show.
+
+    It sees only what a port publishes (how full its yard is, how many ships wait, how many berths it
+    has) and what happened to its own bookings. It picks the port where filling hurts most, holds yard
+    space or berths there, and moves on when the port catches it.
+    """
+
+    id: int
+    name: str
+    teu_per_hour: float
+    target: str = ""
+    tactic: str = "phantom"
+    caught: int = 0
+    placed: int = 0
+    strikes: dict[str, int] = field(default_factory=dict)
+    value: dict[str, list[float]] = field(default_factory=lambda: {"phantom": [0.0, 0], "ghost_berth": [0.0, 0]})
+    event: int | None = None
+    _seen_queue: int = 0
 
 
 @dataclass
@@ -301,9 +373,11 @@ class Event:
 class Fleet:
     """Every ship and port on the chart, advanced one simulated hour per step."""
 
-    def __init__(self, seed: int = 0, *, density: float = 1.0, event_rate: float = 1.0):
+    def __init__(self, seed: int = 0, *, density: float = 1.0, event_rate: float = 1.0, attackers: int = 3,
+                 defence: float = 1.0):
         self.seed = seed
         self.event_rate = event_rate
+        self.defence = defence
         self.hour = 0
         self._rng = random.Random(f"fleet-{seed}")
         self._events_rng = random.Random(f"fleet-events-{seed}")
@@ -312,6 +386,16 @@ class Fleet:
         self.delivered_teu = 0.0
         self.lost_teu = 0.0
         self.ports = {name: self._port(name) for name in sea.PORTS}
+        for port in self.ports.values():
+            port.yard_capacity_teu = port.berths * YARD_TEU_PER_BERTH
+            port.usual_fill = self._rng.uniform(0.5, 0.7)
+            port.yard_teu = port.usual_fill * port.yard_capacity_teu
+        self._attack_rng = random.Random(f"fleet-attack-{seed}")
+        self._bookings = itertools.count()
+        self.squatters = [
+            Squatter(number, f"Rogue agent {chr(65 + number)}", self._attack_rng.uniform(150, 300))
+            for number in range(attackers)
+        ]
         self.ships: list[Ship] = []
         self._build(density)
         self._refresh_closures()
@@ -415,8 +499,12 @@ class Fleet:
             self._spawn()
             self._move_storms()
             self._refresh_closures()
+            for squatter in self.squatters:
+                self._attack(squatter)
             for port in self.ports.values():
+                self._defend(port)
                 self._work(port)
+                self._gate(port)
             for ship in self.ships:
                 self._sail(ship)
             self.hour += 1
@@ -523,20 +611,148 @@ class Fleet:
         congested = any(item.where == port.name and item.kind == "congestion" for item in self.active())
         slow = any(item.where == port.name and item.kind == "cranes" for item in self.active())
         berths = max(1, port.berths // 2) if congested else port.berths
+        berths -= len(port.ghosts)
         rate = port.rate_teu_h * (0.6 if congested else 1.0) * (0.5 if slow else 1.0)
+        if port.fill > YARD_SLOW:
+            rate *= 0.6  # Cranes wait while straddle carriers hunt for space in a crowded yard.
         while port.queue and len(port.berthed) < berths:
             ship = self.ships[port.queue.pop(0)]
             port.berthed.append(ship.id)
             ship.status, ship.reason = "berthed", ""
         for ship_id in list(port.berthed):
             ship = self.ships[ship_id]
-            if ship.work_left > 0:
-                done = min(ship.work_left, rate)
-                ship.work_left -= done
+            if ship.unload_left > 0:
+                space = max(0.0, port.yard_capacity_teu - port.yard_teu - port.phantom_teu)
+                done = min(ship.unload_left, rate, space)
+                if done < min(ship.unload_left, rate):
+                    port.blocked_h += 1
+                    ship.reason = "yard full, cannot unload"
+                else:
+                    ship.reason = ""
+                ship.unload_left -= done
+                self.delivered_teu += done
+                port.yard_teu += done
                 port.handled_teu += done
-            elif self.hour >= ship.until:
+                rate -= done
+            if ship.unload_left <= 0 and ship.load_left > 0:
+                done = min(ship.load_left, rate)
+                ship.load_left -= done
+                port.yard_teu = max(0.0, port.yard_teu - done)
+                port.handled_teu += done
+            elif ship.work_left <= 0 and self.hour >= ship.until:
                 port.berthed.remove(ship_id)
                 self._depart(ship)
+
+    def _gate(self, port: Port) -> None:
+        """Trucks and trains take boxes away and bring them in, back towards the yard's usual fill.
+
+        Phantom bookings never move: nobody comes to collect cargo that does not exist. While they hold
+        space, the port takes fewer boxes in at the gate, so its real yard drains towards what is left.
+        """
+        target = min(port.usual_fill * port.yard_capacity_teu, port.yard_capacity_teu - port.phantom_teu)
+        port.yard_teu = max(0.0, port.yard_teu + (target - port.yard_teu) / DWELL_H)
+        port.wait_h += len(port.queue)
+
+    # Malicious agents, and how ports catch them.
+
+    def _view(self, squatter: Squatter) -> list[dict]:
+        """What a malicious agent can see: what each port publishes, and whether it is barred there."""
+        return [
+            {"port": port.name, "fill": port.fill, "capacity_teu": port.yard_capacity_teu, "queue": len(port.queue),
+             "berths": port.berths, "closed": bool(port.closed), "barred": squatter.id in port.barred}
+            for port in self.ports.values()
+        ]
+
+    def _attack(self, squatter: Squatter) -> None:
+        rng = self._attack_rng
+        view = {item["port"]: item for item in self._view(squatter)}
+        here = view.get(squatter.target)
+        if here is None or here["barred"] or here["fill"] >= 0.995:
+            self._choose_target(squatter, view)
+            here = view.get(squatter.target)
+            if here is None:
+                return
+        port = self.ports[squatter.target]
+        if self.hour % 6 == 0:
+            # Learn which tactic grows the queue of waiting ships, the harm the agent can see.
+            gained = len(port.queue) - squatter._seen_queue
+            total, count = squatter.value[squatter.tactic]
+            squatter.value[squatter.tactic] = [total + gained, count + 1]
+            squatter._seen_queue = len(port.queue)
+            if rng.random() < 0.2:
+                squatter.tactic = rng.choice(("phantom", "ghost_berth"))
+            else:
+                squatter.tactic = max(squatter.value, key=lambda name: (squatter.value[name][0] + 1) / (squatter.value[name][1] + 1))
+        if squatter.tactic == "phantom":
+            if (self.hour + squatter.id) % 4:
+                return
+            space = port.yard_capacity_teu - port.yard_teu - port.phantom_teu
+            teu = min(space, 4 * squatter.teu_per_hour * rng.uniform(0.6, 1.4))
+            if teu > 1:
+                port.phantom.append(Booking(next(self._bookings), squatter.id, port.name, teu=teu))
+                squatter.placed += 1
+        elif not any(item.agent == squatter.id for item in port.ghosts) and len(port.ghosts) < port.berths - 1:
+            port.ghosts.append(Booking(next(self._bookings), squatter.id, port.name, until=self.hour + rng.randint(12, 36)))
+            squatter.placed += 1
+            self._log_attack(squatter, "ghost_berth", f"{squatter.name} holds a berth for a ship that will not come")
+
+    def _choose_target(self, squatter: Squatter, view: dict[str, dict]) -> None:
+        """The open port where the least phantom cargo does most harm: busy, little free yard, and not barred to it."""
+        rng = self._attack_rng
+        open_ports = [item for item in view.values() if not item["barred"] and item["fill"] < 0.97]
+        if not open_ports:
+            squatter.target = ""
+            return
+        if rng.random() < 0.15:
+            choice = rng.choice(open_ports)
+        else:
+            choice = max(open_ports, key=lambda item: (1 + item["queue"]) * item["berths"]
+                         / max(1_000.0, (1 - item["fill"]) * item["capacity_teu"]) + 1e-6 * rng.random())
+        squatter.target = choice["port"]
+        squatter._seen_queue = choice["queue"]
+        self._log_attack(squatter, "phantom", f"{squatter.name} starts booking phantom cargo here")
+
+    def _log_attack(self, squatter: Squatter, kind: str, note: str) -> None:
+        port = self.ports[squatter.target]
+        if squatter.event is not None:
+            self.events[squatter.event].end = self.hour
+        event = Event(next(self._ids), kind, port.name, self.hour, self.hour + 10_000, port.lon, port.lat, note=note)
+        self.events.append(event)
+        squatter.event = len(self.events) - 1
+
+    def _defend(self, port: Port) -> None:
+        """Each hour the port checks some bookings. A booking that cannot be backed by a shipper is cancelled."""
+        rng = self._attack_rng
+        audit = 0.0015 * self.defence * (2.5 if port.fill > YARD_SLOW else 1.0)
+        for booking in list(port.phantom):
+            if booking not in port.phantom:  # Cancelled with its agent's ban this hour.
+                continue
+            if rng.random() < audit:
+                port.phantom.remove(booking)
+                self._caught(port, booking)
+        for booking in list(port.ghosts):
+            if booking not in port.ghosts:
+                continue
+            if self.hour >= booking.until:
+                port.ghosts.remove(booking)
+            elif rng.random() < 0.02 * self.defence:
+                port.ghosts.remove(booking)
+                self._caught(port, booking)
+
+    def _caught(self, port: Port, booking: Booking) -> None:
+        squatter = self.squatters[booking.agent]
+        squatter.caught += 1
+        squatter.strikes[port.name] = squatter.strikes.get(port.name, 0) + 1
+        if squatter.strikes[port.name] >= 3 and squatter.id not in port.barred:
+            port.barred.add(squatter.id)
+            # A barred agent's remaining bookings at the port are cancelled with it.
+            port.phantom = [item for item in port.phantom if item.agent != squatter.id]
+            port.ghosts = [item for item in port.ghosts if item.agent != squatter.id]
+            if squatter.target == port.name and squatter.event is not None:
+                self.events[squatter.event].end = self.hour
+                squatter.event = None
+            self.events.append(Event(next(self._ids), "caught", port.name, self.hour, self.hour + 24, port.lon, port.lat,
+                                     note=f"{squatter.name} caught three times and barred"))
 
     def _arrive(self, ship: Ship) -> None:
         port = self.ports[ship.dest]
@@ -545,10 +761,9 @@ class Fleet:
         unload = ship.cargo_teu * self._rng.uniform(0.3, 0.5)
         if ship.diverted_to:
             unload = 0.0
-        self.delivered_teu += unload
         load = min(ship.cls.teu - (ship.cargo_teu - unload), ship.cls.teu * self._rng.uniform(0.25, 0.45))
         ship.cargo_teu += load - unload
-        ship.work_left = unload + load
+        ship.unload_left, ship.load_left = unload, load
         ship.status, ship.reason = "anchored", "waiting for a berth"
         ship.speed_kn = 0.0
         port.queue.append(ship.id)
@@ -685,6 +900,14 @@ class Fleet:
             "delay h": round(sum(ship.delay_h for ship in self.ships)),
             "queued at anchor": sum(len(port.queue) for port in self.ports.values()),
             "ports closed": sum(1 for port in self.ports.values() if port.closed),
+            "mean yard fill %": round(100 * sum(port.fill for port in self.ports.values()) / len(self.ports), 1),
+            "yards over 90%": sum(1 for port in self.ports.values() if port.fill > YARD_SLOW),
+            "phantom TEU": round(sum(port.phantom_teu for port in self.ports.values())),
+            "ghost berths": sum(len(port.ghosts) for port in self.ports.values()),
+            "ship-hours blocked by full yards": sum(port.blocked_h for port in self.ports.values()),
+            "ship-hours at anchor": sum(port.wait_h for port in self.ports.values()),
+            "malicious bookings caught": sum(squatter.caught for squatter in self.squatters),
+            "port bans": sum(len(port.barred) for port in self.ports.values()),
         }
 
     def event_rows(self, limit: int = 40) -> list[dict]:
