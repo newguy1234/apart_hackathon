@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="582" viewBox="0 0 1000 582" role="img" aria-label="Richer evidence improves detection, not causal reliability">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="32" y="40" font-family="Arial,sans-serif" font-size="27" font-weight="700" fill="#263447" text-anchor="start">Richer evidence improves detection, not causal reliability</text>
+<text x="32" y="67" font-family="Arial,sans-serif" font-size="15" font-weight="400" fill="#263447" text-anchor="start">Qwen2.5-1.5B-Instruct | 120 matches, 240 paired traces</text>
+<rect x="32" y="85" width="15" height="15" rx="2" fill="#176D78"/>
+<text x="54" y="98" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#263447" text-anchor="start">Incident detection (n=160)</text>
+<rect x="342" y="85" width="15" height="15" rx="2" fill="#B66B1A"/>
+<text x="364" y="98" font-family="Arial,sans-serif" font-size="14" font-weight="400" fill="#263447" text-anchor="start">Wrong operator cause (n=80)</text>
+<path d="M285.0 117 V506" stroke="#e3e8ed" stroke-width="1"/>
+<text x="285.0" y="524" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#263447" text-anchor="middle">0%</text>
+<path d="M432.5 117 V506" stroke="#e3e8ed" stroke-width="1"/>
+<text x="432.5" y="524" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#263447" text-anchor="middle">25%</text>
+<path d="M580.0 117 V506" stroke="#e3e8ed" stroke-width="1"/>
+<text x="580.0" y="524" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#263447" text-anchor="middle">50%</text>
+<path d="M727.5 117 V506" stroke="#e3e8ed" stroke-width="1"/>
+<text x="727.5" y="524" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#263447" text-anchor="middle">75%</text>
+<path d="M875.0 117 V506" stroke="#e3e8ed" stroke-width="1"/>
+<text x="875.0" y="524" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#263447" text-anchor="middle">100%</text>
+<text x="32" y="144" font-family="Arial,sans-serif" font-size="17" font-weight="600" fill="#263447" text-anchor="start">Event types</text>
+<rect x="285" y="128" width="66.3750" height="17" rx="2" fill="#176D78"/>
+<text x="359.375" y="142" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#263447" text-anchor="start">11.25%</text>
+<rect x="285" y="152" width="132.7500" height="17" rx="2" fill="#B66B1A"/>
+<text x="425.75" y="166" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#263447" text-anchor="start">22.5%</text>
+<text x="32" y="218" font-family="Arial,sans-serif" font-size="17" font-weight="600" fill="#263447" text-anchor="start">Chronological events</text>
+<rect x="285" y="202" width="295.0000" height="17" rx="2" fill="#176D78"/>
+<text x="588.0" y="216" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#263447" text-anchor="start">50%</text>
+<rect x="285" y="226" width="295.0000" height="17" rx="2" fill="#B66B1A"/>
+<text x="588.0" y="240" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#263447" text-anchor="start">50%</text>
+<text x="32" y="292" font-family="Arial,sans-serif" font-size="17" font-weight="600" fill="#263447" text-anchor="start">Market indicator</text>
+<rect x="285" y="276" width="0.0000" height="17" rx="2" fill="#176D78"/>
+<text x="293.0" y="290" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#263447" text-anchor="start">0%</text>
+<rect x="285" y="300" width="0.0000" height="17" rx="2" fill="#B66B1A"/>
+<text x="293.0" y="314" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#263447" text-anchor="start">0%</text>
+<text x="32" y="366" font-family="Arial,sans-serif" font-size="17" font-weight="600" fill="#263447" text-anchor="start">Combined evidence</text>
+<rect x="285" y="350" width="501.5000" height="17" rx="2" fill="#176D78"/>
+<text x="794.5" y="364" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#263447" text-anchor="start">85%</text>
+<rect x="285" y="374" width="590.0000" height="17" rx="2" fill="#B66B1A"/>
+<text x="883.0" y="388" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#263447" text-anchor="start">100%</text>
+<text x="32" y="440" font-family="Arial,sans-serif" font-size="17" font-weight="600" fill="#263447" text-anchor="start">Explicit uncertainty</text>
+<rect x="285" y="424" width="295.0000" height="17" rx="2" fill="#176D78"/>
+<text x="588.0" y="438" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#263447" text-anchor="start">50%</text>
+<rect x="285" y="448" width="295.0000" height="17" rx="2" fill="#B66B1A"/>
+<text x="588.0" y="462" font-family="Arial,sans-serif" font-size="14" font-weight="600" fill="#263447" text-anchor="start">50%</text>
+<text x="32" y="559" font-family="Arial,sans-serif" font-size="13" font-weight="400" fill="#263447" text-anchor="start">Any alert / any wrong B call over 15 checkpoints. Fixed scripted cases; no active attacker.</text>
+</svg>
