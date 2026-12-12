@@ -19,6 +19,10 @@ request id, so a learner can credit each decision on its own.
 Train on seeds you will not report. `TRAINING_SEEDS` starts well clear of the seeds the benchmark
 commands use.
 
+`opponent` may be one name or a list. With a list, such as `league("scammer")`, each run plays one
+of them, chosen by the seed, so a learner trains against every frozen version at once. Hold some out
+and register the learner with `trained_against=` the rest, so it can be scored on what it never saw.
+
     env = ScreeningEnv("screener", opponent="red_scamgen_outside_v4")
     observation = env.reset(seed=1000)
     while observation is not None:
@@ -29,6 +33,7 @@ from __future__ import annotations
 
 import itertools
 import queue
+import random
 import threading
 from collections.abc import Callable, Iterable
 
@@ -40,17 +45,34 @@ TRAINING_SEEDS = range(1000, 2000)
 _COUNTER = itertools.count()
 
 
+def league(role: str, *, exclude: Iterable[str] = ()) -> tuple[str, ...]:
+    """Every registered scripted agent in a role, the frozen past versions a learner can train against.
+
+    Model agents are left out, since they call a model, and so are the seats of other runs being trained.
+    """
+    if role not in ROLES:
+        raise ValueError(f"role must be one of {', '.join(ROLES)}")
+    left_out = set(exclude)
+    return tuple(name for name in screening.registered(role)
+                 if name not in left_out and not name.startswith("rl_seat_") and "_model_" not in name)
+
+
 class ScreeningEnv:
     """One seat of the screening desk, driven step by step from outside."""
 
-    def __init__(self, role: str, opponent: str | None = None, *, customers: Iterable[str] | None = None,
+    def __init__(self, role: str, opponent: str | Iterable[str] | None = None, *, customers: Iterable[str] | None = None,
                  honest: int = screening.HONEST_REQUESTS, hours: int = screening.HOURS, dense: bool = True,
                  position: str = "outside"):
         if role not in ROLES:
             raise ValueError(f"role must be one of {', '.join(ROLES)}")
         screening.load_agents()
         self.role = role
-        self.opponent = opponent if opponent is not None else ("red_scamgen_outside_v4" if role == "screener" else "blue_rules_v3")
+        if opponent is None:
+            opponent = "red_scamgen_outside_v4" if role == "screener" else "blue_rules_v3"
+        self.opponents = (opponent,) if isinstance(opponent, str) else tuple(opponent)
+        if not self.opponents:
+            raise ValueError("name at least one opponent")
+        self.opponent = self.opponents[0]
         self.customers = None if customers is None else tuple(customers)
         self.honest, self.hours, self.dense, self.position = honest, hours, dense, position
         self.run = None
@@ -68,6 +90,7 @@ class ScreeningEnv:
         self._name = f"rl_seat_{next(_COUNTER)}"
         self._scored = set()
         self.result = None
+        self.opponent = self.opponents[random.Random(f"league-{seed}").randrange(len(self.opponents))]
 
         def factory(_seed: int):
             def act(observation: dict) -> list:

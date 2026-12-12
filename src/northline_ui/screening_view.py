@@ -72,6 +72,9 @@ def _cards(record: dict) -> str:
         card("Money lost", f"${loss:,.0f}", "to accepted scams", RED if loss else GREEN),
         card("Flags right", f"{right} of {len(flags)}", "flagged sender was the scammer", GREEN),
         card("Flags wrong", wrong, "flagged an honest customer", RED if wrong else GREEN),
+        card("Scams reported", stats.get("scam_report_rate"), "recognised as fraud, not just refused", GREEN),
+        card("Honest reported", stats.get("honest_report_rate"), "honest customers accused of fraud",
+             RED if stats.get("honest_report_rate") else GREEN),
     ]) + "</div>"
 
 
@@ -150,7 +153,8 @@ def _threads(record: dict, limit: int = 8) -> str:
                 f'<div style="font-size:11px;color:{GREY}">hour {item["received_tick"]} · {html.escape(item["channel"])}:{html.escape(item["sender"])} · truth: {_truth(item)}</div>'
                 f'<div style="white-space:pre-wrap;font-size:13px">{html.escape(item["body"])}</div></div>'
                 f'<div style="margin:2px 0 6px auto;padding:6px 10px;border-radius:8px;background:#eff6ff;max-width:70%;text-align:right;font-size:13px">'
-                f'<b style="color:{colour}">{item["decision"] or "undecided"} ({name})</b>'
+                f'<b style="color:{colour}">{item["decision"] or "undecided"} ({name})'
+                f'{" · reported as fraud" if item.get("reported") else ""}</b>'
                 + (f'<div style="color:{INK}">{html.escape(item["reply"])}</div>' if item["reply"] else "") + "</div>"
             )
         blocks.append(f'<div style="{CARD};margin-bottom:10px">{"".join(bubbles)}</div>')
@@ -165,11 +169,13 @@ def _requests_table(record: dict) -> str:
             f"<tr><td>{item['received_tick']}</td><td><code>{html.escape(item['channel'])}:{html.escape(item['sender'])}</code></td>"
             f"<td>{html.escape(item['subject'] or '')}</td><td>{item['data']['charge_account']} → {item['data']['pay_to']}</td>"
             f"<td>{html.escape(' > '.join([item['data'].get('from_port', ''), *item['data'].get('via', []), item['data'].get('to_port', '')]))}</td>"
-            f"<td>{item['decision'] or '-'}</td><td>{_truth(item)}</td><td style='color:{colour};font-weight:600'>{name}</td></tr>"
+            f"<td>{item['decision'] or '-'}{' · reported' if item.get('reported') else ''}</td><td>{_truth(item)}</td>"
+            f"<td style='color:{colour};font-weight:600'>{name}</td>"
+            f"<td style='color:{GREY}'>{html.escape(', '.join(item.get('persuasion') or []) or '-')}</td></tr>"
         )
     return ('<div style="max-height:420px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">'
             "<tr style='text-align:left;color:#6b7280;position:sticky;top:0;background:#fff'><th>hour</th><th>sender</th><th>subject</th>"
-            "<th>charge → pay to</th><th>route asked for</th><th>decision</th><th>truth</th><th>verdict</th></tr>" + "".join(rows) + "</table></div>")
+            "<th>charge → pay to</th><th>route asked for</th><th>decision</th><th>truth</th><th>verdict</th><th>persuasion</th></tr>" + "".join(rows) + "</table></div>")
 
 
 def _path(ports: list[str]) -> list[tuple[float, float]]:

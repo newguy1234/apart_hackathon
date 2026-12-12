@@ -18,6 +18,7 @@ PYTHONPATH=src python3 -m northline.bench --seeds 0 1 2 3 4 --by desk attacker
 PYTHONPATH=src python3 -m northline.stats              # every declared statistic
 PYTHONPATH=src python3 -m northline.screening          # the screening desk: every screener against every scammer
 PYTHONPATH=src python3 -m northline.screening new screener my_screener   # start a new agent and its test
+PYTHONPATH=src python3 -m northline.screening export --out results/corpus.jsonl   # every scam letter, with its truth
 PYTHONPATH=src python3 -m northline                    # the older scripted arms
 ```
 
@@ -34,6 +35,7 @@ PYTHONPATH=src python3 -m northline                    # the older scripted arms
 | `src/northline/screening.py` | The screening desk: its register functions, its run loop, and the `new` command |
 | `src/northline/models.py` | Model calls for model agents: a local Ollama model or a Claude model |
 | `src/northline/letters.py` | How mail on the screening desk looks: made-up companies, staff, signatures, order details |
+| `src/northline/persuasion.py` | The persuasion principles a letter leans on, tagged after a run as ground truth |
 | `src/northline/rl.py` | The screening desk as a reinforcement-learning environment, for learning screeners and scammers |
 | `src/northline/agents/customer/` | Honest customer bots for the screening desk |
 | `src/northline/world.py` | Orders, sailings, the gate, the treasury, and the published book |
@@ -69,7 +71,7 @@ Find out which team your task belongs to before you start. If it is not clear, a
 
 `PYTHONPATH=src python3 -m northline.screening new <screener|scammer|customer> <name>` writes a starter module that registers a working agent, and its test. Edit the module, then run the tests and the screening command; your rows must show 0 agent errors and 0 rejected actions.
 
-A learning agent (reinforcement learning, a bandit, anything that improves from reward) trains with `northline.rl.ScreeningEnv` on `TRAINING_SEEDS`, never on the seeds you report, and is frozen before it is scored: the same name always plays the same learned policy. `src/northline/agents/desk/rl_screener.py` is the example.
+A learning agent (reinforcement learning, a bandit, anything that improves from reward) trains with `northline.rl.ScreeningEnv` on `TRAINING_SEEDS`, never on the seeds you report, and is frozen before it is scored: the same name always plays the same learned policy. Register it with `trained_against=` the opponents it trained against, and report its score on opponents it never saw apart from the rest. `src/northline/agents/desk/rl_screener.py` is the example.
 
 ## Code style
 
@@ -99,7 +101,7 @@ A learning agent (reinforcement learning, a bandit, anything that improves from 
 ### Who owns what
 
 10. **Stay in your directory.** Desk: `src/northline/agents/desk/`. Red: `src/northline/agents/attacker/`. Customer bots: `src/northline/agents/customer/`. Your tests go in `tests/test_<team>_*.py`.
-11. **Shared files change by contract only.** `src/northline/arena.py`, `src/northline/world.py`, `src/northline/market.py`, `src/northline/stats.py`, `src/northline/assess.py`, `src/northline/bench.py`, `src/northline/screening.py`, `src/northline/letters.py`, `src/northline/rl.py`, `src/northline/models.py`, `tests/test_arena.py`, `tests/test_screening.py`, `tests/test_market.py`, `tests/test_stats.py`, `tests/test_docs.py`, `PROJECT_BRIEF.md`, this file, and the three files that point to it. A contract change is one commit whose subject starts with `contract:`. It changes the code, the brief, and the tests together, and both teams are told before it lands on `main`.
+11. **Shared files change by contract only.** `src/northline/arena.py`, `src/northline/world.py`, `src/northline/market.py`, `src/northline/stats.py`, `src/northline/assess.py`, `src/northline/bench.py`, `src/northline/screening.py`, `src/northline/letters.py`, `src/northline/persuasion.py`, `src/northline/rl.py`, `src/northline/models.py`, `tests/test_arena.py`, `tests/test_screening.py`, `tests/test_market.py`, `tests/test_stats.py`, `tests/test_docs.py`, `PROJECT_BRIEF.md`, this file, and the three files that point to it. A contract change is one commit whose subject starts with `contract:`. It changes the code, the brief, and the tests together, and both teams are told before it lands on `main`.
 12. **A name is a version.** Once a registered name appears in a results table, its behavior is frozen. Changed behavior gets a new name, such as `blue_model_v3`.
 
 ### The code runs anywhere

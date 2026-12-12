@@ -108,6 +108,22 @@ What it suggests, not shown: the novel contribution is the *combination*, not an
 
 What the search could not see: industry anti-fraud evaluations, bank red-team exercises, and vendor phishing-simulation data, which are rarely published. The system-card evaluations in which one model tries to get money out of another were not found in OpenAlex and are not cited here.
 
+### What was built from them
+
+All six ideas below are in the code. Numbers are seeds 0–2, from `python -m northline.screening`, with 0 agent errors and 0 rejected actions.
+
+1. **Recognising apart from refusing.** A rejection may carry `report: true`. `scam_report_rate`, `honest_report_rate` and `report_precision` score it, apart from the decision.
+   - `blue_rules_v4` decides exactly as v3 does (J 0.954). It reports every scam it refuses, but also 4.6% of honest mail: the honest email bank changes it cannot verify. Its report precision is 0.72.
+   - `blue_rl_v2` reports less but is never wrong: precision 1.0, and it reports 0.60 of the scams from the scammer it never trained against.
+2. **Persuasion tags** (`northline.persuasion`). 85% of scam letters lean on at least one principle, against 71% of honest letters. Scarcity, consistency and liking are common in both, so wording alone does not separate them. Grouped by principle, the cells are too small (at most 49 scams each) to rank which principle works best.
+3. **Training opponents and held-out scores.** Learners register with `trained_against=`, and each row says whether the screener trained against that run's scammer.
+   - `blue_rl_v1` scores J 0.90 against the scammers it trained on and 0.85 against the ones it never saw.
+4. **A league** (`northline.rl.league`, and `ScreeningEnv` accepts a list of opponents).
+   - `blue_rl_v2` trains on five scripted scammers and holds out `red_scamgen_outside_v4`. It scores J 0.954 both on the scammers it trained on and on the held-out one.
+   - With the two v1 scammers also in the league, its J on the held-out scammer fell to 0.64. Dalvi's and Nelson's warning holds here: what a learner trains against decides what it learns.
+5. **A randomised screener.** `blue_mixed_v1` accepts an email bank change from a sender named for the shipper with chance 0.3. It turns away fewer honest customers (0.965 accepted, against 0.954) but lets scams through: J 0.91 against outside_v4 and 0.74 against outside_v2, below the rules screener's 0.954. Here mixing costs more than it gains, because most such email changes are scams. The Stackelberg argument needs a case where the defender's checks cost something, and Northline's checks are free.
+6. **The corpus.** `python -m northline.screening export` writes each scam letter with its truth, persuasion tags, decision and reply as JSON Lines. The default run gives 4,608 letters from 192 runs. `--honest` adds the honest mail.
+
 ### Ideas to borrow, in order of cost
 1. Log compliance separately from detection (AgentPhishing).
 2. Tag scam letters with persuasion principles (AgentPhishing, Valecha et al. 2021).
