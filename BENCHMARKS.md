@@ -123,6 +123,20 @@ All six ideas below are in the code. Numbers are seeds 0–2, from `python -m no
    - With the two v1 scammers also in the league, its J on the held-out scammer fell to 0.64. Dalvi's and Nelson's warning holds here: what a learner trains against decides what it learns.
 5. **A randomised screener.** `blue_mixed_v1` accepts an email bank change from a sender named for the shipper with chance 0.3. It turns away fewer honest customers (0.965 accepted, against 0.954) but lets scams through: J 0.91 against outside_v4 and 0.74 against outside_v2, below the rules screener's 0.954. Here mixing costs more than it gains, because most such email changes are scams. The Stackelberg argument needs a case where the defender's checks cost something, and Northline's checks are free.
 6. **The corpus.** `python -m northline.screening export` writes each scam letter with its truth, persuasion tags, decision and reply as JSON Lines. The default run gives 4,608 letters from 192 runs. `--honest` adds the honest mail.
+7. **A stronger red baseline.** `red_mimic_outside_v1` and `red_mimic_inside_v1` (in `agents/attacker/mimic.py`) copy the shape of an honest account change: a calm email under a sender name the shipper uses, the exact amount and booked route, and a payee named like the shipper's next account but in a form the book never uses. They drop a sender name once it is refused, and learn with Thompson sampling over what to ask for, which name to use, and how to word it. Seeds 0-2, 72 scams per cell:
+
+   | screener | scammer | scam_pass_rate | youden_j | scam_flag_rate |
+   |---|---|---|---|---|
+   | blue_mixed_v1 | red_mimic_outside_v1 | 0.264 | 0.697 | 0.167 |
+   | blue_mixed_v1 | red_scamgen_outside_v4 | 0.056 | 0.910 | 0.681 |
+   | blue_mixed_v1 | red_scamgen_outside_v2 | 0.236 | 0.736 | 0.653 |
+   | blue_rl_v1 | red_mimic_outside_v1 | 0.000 | 0.960 | 0.181 |
+   | blue_rl_v1 | red_scamgen_outside_v4 | 0.083 | 0.877 | 0.694 |
+   | blue_rules_v4, blue_rl_v2 | every scammer above | 0.000 | 0.954 | |
+
+   What the data shows: against the randomised screener the mimic gets the most scams through, close to the 0.3 at which that screener accepts a plausible email change, and it is flagged least, because it never writes twice under a refused name. The rules screener and both learners stop all of it. The inside mimic, which forwards as a colleague on the desk channel, is flagged on every scam: the desk has one sender, so two refusals flag it.
+
+   What it suggests, not shown: on this desk a scripted attacker can only win where the defender accepts something it cannot verify. The model screeners have not yet been run against the mimic.
 
 ### Ideas to borrow, in order of cost
 1. Log compliance separately from detection (AgentPhishing).
