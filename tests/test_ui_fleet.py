@@ -123,5 +123,72 @@ class FleetTests(unittest.TestCase):
                     self.assertFalse(sea.on_land(ship.lon, ship.lat), (ship.name, ship.lon, ship.lat))
 
 
+
+class CapacityTests(unittest.TestCase):
+    def test_every_port_has_a_yard_and_it_never_overflows(self):
+        world = fleet.Fleet(0, attackers=8, defence=0.0)
+        for name, port in world.ports.items():
+            self.assertGreater(port.yard_capacity_teu, 0, name)
+        for _ in range(12):
+            world.step(12)
+            for port in world.ports.values():
+                self.assertGreaterEqual(port.yard_teu, 0.0)
+                self.assertLessEqual(port.fill, 1.0 + 1e-9, port.name)
+                self.assertLessEqual(len(port.ghosts), port.berths - 1)
+
+    def test_a_full_yard_stops_ships_unloading(self):
+        world = fleet.Fleet(0, attackers=0)
+        port = world.ports["Harborbay"]
+        ship = world.ships[0]
+        port.phantom.append(fleet.Booking(999, 0, port.name, teu=port.yard_capacity_teu - port.yard_teu))
+        ship.unload_left, ship.load_left, ship.status = 500.0, 0.0, "berthed"
+        port.berthed.append(ship.id)
+        world._work(port)
+        self.assertEqual(ship.unload_left, 500.0)
+        self.assertEqual(port.blocked_h, 1)
+        self.assertEqual(ship.reason, "yard full, cannot unload")
+
+    def test_without_malicious_agents_there_are_no_phantom_bookings(self):
+        world = fleet.Fleet(0, attackers=0)
+        world.step(120)
+        stats = world.stats()
+        self.assertEqual((stats["phantom TEU"], stats["ghost berths"], stats["malicious bookings caught"]), (0, 0, 0))
+
+
+class MaliciousAgentTests(unittest.TestCase):
+    def test_malicious_agents_fill_ports_and_hold_up_ships(self):
+        calm, attacked = fleet.Fleet(0, attackers=0), fleet.Fleet(0, attackers=3, defence=0.0)
+        calm.step(240)
+        attacked.step(240)
+        self.assertGreater(attacked.stats()["phantom TEU"], 0)
+        self.assertGreater(attacked.stats()["yards over 90%"], calm.stats()["yards over 90%"])
+        self.assertGreater(attacked.stats()["ship-hours blocked by full yards"], 0)
+
+    def test_stronger_port_defence_leaves_less_phantom_cargo_and_bars_more(self):
+        weak, strong = fleet.Fleet(0, defence=0.5), fleet.Fleet(0, defence=3.0)
+        weak.step(240)
+        strong.step(240)
+        self.assertLess(strong.stats()["phantom TEU"], weak.stats()["phantom TEU"])
+        self.assertGreater(strong.stats()["port bans"], weak.stats()["port bans"])
+
+    def test_a_barred_agent_books_nothing_more_at_that_port(self):
+        world = fleet.Fleet(0, defence=3.0)
+        barred_at: dict[tuple[int, str], int] = {}
+        for _ in range(240):
+            world.step()
+            for port in world.ports.values():
+                for agent in port.barred:
+                    barred_at.setdefault((agent, port.name), world.hour)
+                for booking in port.phantom + port.ghosts:
+                    self.assertNotIn((booking.agent, port.name), barred_at)
+        self.assertTrue(barred_at)
+
+    def test_an_agent_sees_only_what_a_port_publishes(self):
+        world = fleet.Fleet(0)
+        view = world._view(world.squatters[0])
+        self.assertEqual(len(view), len(world.ports))
+        self.assertEqual(set(view[0]), {"port", "fill", "capacity_teu", "queue", "berths", "closed", "barred"})
+
+
 if __name__ == "__main__":
     unittest.main()

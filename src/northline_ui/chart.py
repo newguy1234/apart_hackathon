@@ -23,7 +23,7 @@ MAP_HEIGHT = (LAT_TOP - LAT_BOTTOM) * SCALE
 
 OCEAN, LAND, COAST = "#0b2545", "#1f4e5f", "#2f6f7e"
 LANE, SAILED, SHIP, ALERT, WARN, MUTED = "#3a6ea5", "#8ecae6", "#ffd166", "#ff5d73", "#ffb703", "#9fb3c8"
-STORM, BERTHED = "#c084fc", "#5eead4"
+STORM, BERTHED, ROGUE = "#c084fc", "#5eead4", "#f472b6"
 # How each fleet ship is drawn: by what it is doing.
 STATUS_COLOUR = {
     "at sea": MUTED, "berthed": BERTHED, "anchored": WARN, "waiting": WARN, "drifting": ALERT, "stopped": ALERT,
@@ -171,17 +171,26 @@ def _other_ports_svg(skip: set[str], ports: dict | None = None) -> str:
         if name in skip:
             continue
         port = ports.get(name) if ports else None
-        tip = name
+        tip, dot, ring = name, MUTED, ""
         if port is not None:
-            tip += f". {len(port.berthed)} of {port.berths} berths in use, {len(port.queue)} at anchor, {port.calls} calls."
+            tip += (f". Yard {port.fill:.0%} full ({port.yard_teu:,.0f} TEU real"
+                    + (f", {port.phantom_teu:,.0f} TEU phantom" if port.phantom else "") + f", of {port.yard_capacity_teu:,.0f})."
+                    f" {len(port.berthed)} of {port.berths} berths in use"
+                    + (f", {len(port.ghosts)} held by ghost reservations" if port.ghosts else "")
+                    + f", {len(port.queue)} at anchor, {port.calls} calls.")
             tip += f" Closed: {port.closed}." if port.closed else ""
-        ring = (f'<circle r="5" fill="none" stroke="{ALERT}" stroke-width="1.2"/>' if port is not None and port.closed else "")
+            tip += f" {len(port.barred)} malicious agents barred." if port.barred else ""
+            dot = ALERT if port.fill > 0.95 else WARN if port.fill > fleet.YARD_SLOW else BERTHED if port.fill < 0.5 else MUTED
+            if port.closed:
+                ring = f'<circle r="5" fill="none" stroke="{ALERT}" stroke-width="1.2"/>'
+            elif port.phantom or port.ghosts:
+                ring = f'<circle r="5.5" fill="none" stroke="{ROGUE}" stroke-width="1.2" stroke-dasharray="2 1.5"/>'
         label = (f'<text x="0" y="9.5" text-anchor="middle" font-size="6.5" fill="{MUTED}" '
                  f'style="paint-order:stroke" stroke="{OCEAN}" stroke-width="1.8">{html.escape(name)}</text>'
                  if name in labelled else "")
         out.append(
             f'<g transform="translate({_x(lon):.1f},{_y(lat):.1f})"><title>{html.escape(tip)}</title>{ring}'
-            f'<circle r="2.2" fill="{MUTED}" stroke="{OCEAN}" stroke-width="0.8"/>{label}</g>'
+            f'<circle r="2.2" fill="{dot}" stroke="{OCEAN}" stroke-width="0.8"/>{label}</g>'
         )
     return "".join(out)
 
@@ -251,6 +260,8 @@ def fleet_legend() -> str:
         + swatch(WARN, "At anchor, or waiting for a closed strait or port")
         + swatch(ALERT, "Drifting or stopped; closed strait; port ring: closed")
         + swatch(STORM, "Storm, and ships slowed by it")
+        + swatch(ROGUE, "Dashed ring: port with phantom bookings or ghost berths")
+        + "Port dot: yard under half full, normal, over 90% (amber), over 95% (red). "
         + f"{len(sea.PORTS)} ports, {len(sea.LANES) + len(sea.PASSAGES)} lanes. Every line, ship and port is made up.</div>"
     )
 

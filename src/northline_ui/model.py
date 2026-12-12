@@ -252,22 +252,42 @@ class HarbourAgent(mesa.Agent):
         self.name, self.closed = port.name, port.closed
         self.queue, self.berthed = len(port.queue), len(port.berthed)
         self.calls, self.handled_teu = port.calls, port.handled_teu
+        self.yard_fill, self.phantom_teu, self.ghost_berths = port.fill, port.phantom_teu, len(port.ghosts)
+        self.blocked_h, self.barred = port.blocked_h, len(port.barred)
+
+
+class RogueAgent(mesa.Agent):
+    """A malicious agent that fills ports with phantom bookings and ghost berth reservations."""
+
+    def __init__(self, model: "FleetModel", squatter: fleet.Squatter):
+        super().__init__(model)
+        self._squatter = squatter
+        self.step()
+
+    def step(self) -> None:
+        squatter = self._squatter
+        self.name, self.target, self.tactic = squatter.name, squatter.target, squatter.tactic
+        self.placed, self.caught = squatter.placed, squatter.caught
 
 
 class FleetModel(mesa.Model):
     """The world's container fleet on every lane, with random events, as a Mesa model."""
 
-    def __init__(self, seed: int = 0, density: float = 1.0, event_rate: float = 1.0, hours_per_step: int = 6):
+    def __init__(self, seed: int = 0, density: float = 1.0, event_rate: float = 1.0, attackers: int = 3,
+                 defence: float = 1.0, hours_per_step: int = 6):
         super().__init__(seed=seed)
         self.hours_per_step = max(1, int(hours_per_step))
-        self.fleet = fleet.Fleet(int(seed), density=float(density), event_rate=float(event_rate))
+        self.fleet = fleet.Fleet(int(seed), density=float(density), event_rate=float(event_rate),
+                                 attackers=int(attackers), defence=float(defence))
         self.vessels = [VesselAgent(self, ship) for ship in self.fleet.ships]
         self.harbours = [HarbourAgent(self, port) for port in self.fleet.ports.values()]
+        self.rogues = [RogueAgent(self, squatter) for squatter in self.fleet.squatters]
         self.datacollector = DataCollector(model_reporters={
             key: (lambda m, key=key: m.fleet.stats()[key])
             for key in ("hour", "ships at sea", "ships waiting", "ships anchored", "ships berthed",
                         "ships drifting", "ships stopped", "events active", "delivered TEU", "CO2 t",
-                        "queued at anchor", "ports closed", "reroutes")
+                        "queued at anchor", "ports closed", "reroutes", "mean yard fill %", "yards over 90%",
+                        "phantom TEU", "ship-hours blocked by full yards", "malicious bookings caught", "port bans")
         })
         self.datacollector.collect(self)
 
@@ -293,5 +313,7 @@ def fleet_parameters() -> dict:
         "seed": slider("Seed", 0, 0, 59, 1),
         "density": slider("Ships per service (x)", 1.0, 0.25, 2.0, 0.25),
         "event_rate": slider("Event rate (x)", 1.0, 0.0, 5.0, 0.5),
+        "attackers": slider("Malicious agents", 3, 0, 10, 1),
+        "defence": slider("Port defence (x)", 1.0, 0.0, 5.0, 0.5),
         "hours_per_step": slider("Hours per step", 6, 1, 24, 1),
     }

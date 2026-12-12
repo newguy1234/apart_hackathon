@@ -229,6 +229,9 @@ def FleetStatus(model: FleetModel):
         keys = ("events active", "ports closed", "queued at anchor", "reroutes", "delay h",
                 "delivered TEU", "lost TEU", "CO2 t")
         _table([{key: f"{stats[key]:,}" for key in keys}], "")
+        keys = ("mean yard fill %", "yards over 90%", "phantom TEU", "ghost berths", "ship-hours blocked by full yards",
+                "ship-hours at anchor", "malicious bookings caught", "port bans")
+        _table([{key: f"{stats[key]:,}" for key in keys}], "")
         solara.Markdown("**Start an event now**")
         with solara.Row(style={"flex-wrap": "wrap", "gap": "6px"}):
             for kind in fleet.EVENTS:
@@ -266,11 +269,35 @@ def FleetEvents(model: FleetModel):
 
 
 @solara.component
+def FleetAttacks(model: FleetModel):
+    update_counter.get()
+    world = model.fleet
+    with solara.Card("Malicious agents and port capacity"):
+        solara.Markdown("_Malicious agents try to fill ports: phantom bookings hold yard space for cargo that never "
+                        "comes, and ghost reservations hold berths for ships that never arrive. They see only what a "
+                        "port publishes. Ports check bookings each hour and bar an agent caught three times._")
+        _table([
+            {"agent": squatter.name, "target": squatter.target or "-", "tactic": squatter.tactic.replace("_", " "),
+             "bookings placed": squatter.placed, "caught": squatter.caught,
+             "barred at": sum(1 for port in world.ports.values() if squatter.id in port.barred)}
+            for squatter in world.squatters
+        ], "No malicious agents in this run.")
+        fullest = sorted(world.ports.values(), key=lambda port: -port.fill)[:10]
+        _table([
+            {"port": port.name, "yard full": f"{port.fill:.0%}", "capacity TEU": f"{port.yard_capacity_teu:,.0f}",
+             "phantom TEU": f"{port.phantom_teu:,.0f}", "ghost berths": len(port.ghosts),
+             "at anchor": len(port.queue), "ship-hours blocked": port.blocked_h, "agents barred": len(port.barred)}
+            for port in fullest
+        ], "")
+
+
+@solara.component
 def FleetOverview(model: FleetModel):
     update_counter.get()
     with solara.Column(style={"width": "100%"}):
         FleetStatus(model)
         FleetMap(model)
+        FleetAttacks(model)
         FleetChart(model)
         FleetEvents(model)
 
