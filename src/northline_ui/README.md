@@ -60,6 +60,18 @@ line books orders between on the screening desk; the other 60 are scenery.
   ships inbound, and the agent's own effect. The model is `NORTHLINE_FLEET_MODEL` (an `ollama:` name
   or a Claude model), default `ollama:qwen:7b-q4_K_M`. Each call blocks the step, so it is slow on
   a local model. Tests use a fake model.
+- **False dock records.** Jammers also file false entries in a port's records: a container ID
+  change (the boxes are lost in the yard and take space until found, three to ten days later), a
+  release to a new party (the cargo leaves with the wrong haulier and is lost to its line), or a
+  vessel ID change (the ship is refused a berth for half a day to a day and a half). Clerks check
+  some entries against the manifest. Ports also log genuine arrivals.
+- **Share prices** (the "Share prices" page, the same world as the fleet page). Each line's share
+  is traded by fundamental traders, trend followers and noise traders. What a line is thought to
+  be worth moves with the cargo it delivers against its usual, its ships misled or stuck, cargo
+  stolen from it, and rumours: jammers post false reports about a line (a seized ship, an outage, a
+  lender pulling out) that cut its price until they are debunked, and real fires make genuine ones.
+- **Tabs** are named for what they show. Mesa labels its tabs "Page 0", "Page 1"; `app.py` replaces
+  that view, and puts a layout on the root route that labels the page tabs by their route labels.
 - **Events** start at random, each kind at its own hourly rate: tropical cyclones and winter gales
   that move and slow ships, fog, congestion, dock strikes, terminal systems outages, crane
   breakdowns, a canal blocked by a grounded ship, a security threat in a strait, a drought that

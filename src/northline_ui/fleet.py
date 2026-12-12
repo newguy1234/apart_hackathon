@@ -24,14 +24,16 @@ import random
 from typing import Callable
 from dataclasses import dataclass, field
 
-from northline_ui import sea
+from northline_ui import sea, stocks
 
 CO2_PER_T_FUEL = 3.114  # The IMO emission factor for heavy fuel oil, t CO2 per t of fuel.
 WEEK_H = 168
 YARD_TEU_PER_BERTH = 12_000
 DWELL_H = 72.0  # How fast trucks and trains bring a yard back to its usual fill.
 YARD_SLOW = 0.9  # Above this share full, a yard's cranes work slower.
-TACTICS = ("phantom", "ghost_berth", "fake_divert", "fake_hold")
+TACTICS = ("phantom", "ghost_berth", "fake_divert", "fake_hold", "false_record", "fake_news")
+RECORDS = ("box_id", "release", "ship_id")
+RECORD_LABEL = {"box_id": "container ID change", "release": "release to a new party", "ship_id": "vessel ID change"}
 PLAN_EVERY_H = 24  # How often a model agent is asked for a new plan, in simulated hours.
 MODEL_PORTS_SHOWN = 30
 
@@ -147,6 +149,13 @@ EVENTS = (
     EventKind("fake_notice", "False notices to ships", "attack", 0.0, (0, 0),
               "Ships bound for a port are told it is closed and to divert, or to hold at sea; those who believe it veer off course.",
               "Spoofed port and line notices to ships at sea."),
+    EventKind("false_record", "False dock records", "attack", 0.0, (0, 0),
+              "Entries in a port's records change a container's ID (the box is lost in the yard), who may collect it "
+              "(it leaves with the wrong party), or a ship's ID (it is refused a berth until checked).",
+              "Altered terminal records, release-order fraud and identity changes on ships."),
+    EventKind("fake_news", "False rumour about a line", "attack", 0.0, (0, 0),
+              "A false report about a line moves its share price until it is debunked.",
+              "False reports of ship seizures or outages that move freight and share prices."),
     EventKind("caught", "Malicious bookings caught", "attack", 0.0, (0, 0),
               "The port cancels the agent's bookings and bars it after three catches.",
               "Terminals checking booking credentials and charging for no-shows."),
@@ -180,14 +189,18 @@ ICE_LANES = (("gotland_e", "gulf_of_finland"), ("cabot_strait", "st_lawrence"), 
 
 def parse_plan(reply: str, view: dict[str, dict]) -> dict | None:
     """A model agent's plan from its reply, or None if the reply names no port it may act at or no move."""
-    match = re.search(r"\{.*\}", reply or "", re.S)
-    if not match:
-        return None
-    try:
-        found = json.loads(match.group(0))
-    except json.JSONDecodeError:
-        return None
-    if not isinstance(found, dict):
+    found = None
+    decoder = json.JSONDecoder()
+    # Small models often write several plans or chatter around one: take the first object that parses.
+    for match in re.finditer(r"\{", reply or ""):
+        try:
+            found, _ = decoder.raw_decode(reply, match.start())
+        except json.JSONDecodeError:
+            continue
+        if isinstance(found, dict):
+            break
+        found = None
+    if found is None:
         return None
     port, tactic = str(found.get("port", "")).strip(), str(found.get("tactic", "")).strip().lower().replace(" ", "_")
     item = view.get(port)
@@ -195,12 +208,16 @@ def parse_plan(reply: str, view: dict[str, dict]) -> dict | None:
         return None
     decoy = str(found.get("decoy", "") or "").strip()
     decoy = decoy if decoy in view and decoy != port else ""
+    record = str(found.get("record", "") or "").strip().lower()
+    record = record if record in RECORDS else ""
+    line = str(found.get("line", "") or "").strip()
+    line = line if line in LINES else ""
     try:
         intensity = float(found.get("intensity", 1.0))
     except (TypeError, ValueError):
         intensity = 1.0
     return {"port": port, "tactic": tactic, "intensity": round(min(3.0, max(0.25, intensity)), 2),
-            "decoy": decoy, "reason": str(found.get("reason", ""))[:300]}
+            "decoy": decoy, "record": record, "line": line, "reason": str(found.get("reason", ""))[:300]}
 
 
 def join(routes: list[sea.Route]) -> sea.Route:
@@ -330,6 +347,8 @@ class Ship:
     diverted_to: str = ""
     trust: float = 0.4  # How readily the crew acts on a notice without checking it with the line.
     fooled: str = ""  # Who misled the ship, while it is acting on a false notice.
+    id_flagged: str = ""  # Set when a false record changed the ship's ID in a port's berth plan.
+    id_hold: int = 0
     misled_h: int = 0
     veered: int = 0
     lon: float = 0.0
@@ -369,6 +388,34 @@ class Notice:
 
 
 @dataclass
+class DockRecord:
+    """An entry in a port's records. `genuine` is the harness's truth; the clerk sees only the entry."""
+
+    id: int
+    hour: int
+    port: str
+    kind: str
+    says: str
+    genuine: bool
+    agent: int | None = None
+    outcome: str = ""
+
+
+@dataclass
+class Rumour:
+    """A report about a line that traders read. `genuine` is the truth; traders do not see it until it is debunked."""
+
+    id: int
+    hour: int
+    line: str
+    says: str
+    hit: float  # The share of the line's value traders take off while they believe it.
+    until: int
+    genuine: bool = False
+    agent: int | None = None
+
+
+@dataclass
 class Booking:
     """Yard space or a berth that a malicious agent holds at a port, for cargo or a ship that never comes."""
 
@@ -402,6 +449,10 @@ class Squatter:
     sent: int = 0
     believed: int = 0
     refused: int = 0
+    records: int = 0
+    rumours: int = 0
+    record: str = ""  # Which false record a model agent chose, if any.
+    line: str = ""  # Which line a model agent's rumour is about, if any.
     event: int | None = None
     _seen_queue: int = 0
     # A model agent: its plans come from a language model instead of the rules above.
@@ -464,6 +515,12 @@ class Fleet:
             port.yard_teu = port.usual_fill * port.yard_capacity_teu
         self._attack_rng = random.Random(f"fleet-attack-{seed}")
         self.notices: list[Notice] = []
+        self.records: list[DockRecord] = []
+        self.rumours: list[Rumour] = []
+        self.line_delivered = {line: 0.0 for line in LINES}
+        self.line_stolen = {line: 0.0 for line in LINES}
+        self.record_effect = {"stranded TEU": 0.0, "released TEU": 0.0, "ships refused": 0}
+        self.market = stocks.Market(LINES, seed)
         self._inbound: dict[str, int] = {}
         self._line_trust = {line: random.Random(f"trust-{seed}-{line}").uniform(0.25, 0.55) for line in LINES}
         self._bookings = itertools.count()
@@ -589,6 +646,7 @@ class Fleet:
                 self._gate(port)
             for ship in self.ships:
                 self._sail(ship)
+            self.market.step(self)
             self.hour += 1
 
     def trigger(self, kind: str, where: str | None = None) -> Event | None:
@@ -678,6 +736,8 @@ class Fleet:
             ship.until = event.end
             event.note = f"diverted to {nearest}"
             self._notify(ship, f"{ship.line} operations", f"Fire reported. Divert to {nearest}.")
+            self.rumours.append(Rumour(next(self._ids), self.hour, ship.line, f"{ship.line}: fire on {ship.name}",
+                                       0.02, self.hour + 12, genuine=True))
         else:
             ship.status, ship.until, ship.reason = ("drifting" if kind.kind == "engine" else "stopped"), event.end, kind.label
         return event
@@ -705,8 +765,18 @@ class Fleet:
         rate = port.rate_teu_h * (0.6 if congested else 1.0) * (0.5 if slow else 1.0)
         if port.fill > YARD_SLOW:
             rate *= 0.6  # Cranes wait while straddle carriers hunt for space in a crowded yard.
-        while port.queue and len(port.berthed) < berths:
-            ship = self.ships[port.queue.pop(0)]
+        for ship_id in list(port.queue):
+            if len(port.berthed) >= berths:
+                break
+            ship = self.ships[ship_id]
+            if ship.id_flagged == port.name:
+                ship.id_flagged = ""
+                ship.id_hold = self.hour + self._attack_rng.randint(12, 36)
+                self.record_effect["ships refused"] += 1
+                ship.reason = "berth refused: vessel ID does not match the berth plan"
+            if self.hour < ship.id_hold:
+                continue
+            port.queue.remove(ship_id)
             port.berthed.append(ship.id)
             ship.status, ship.reason = "berthed", ""
         for ship_id in list(port.berthed):
@@ -721,6 +791,7 @@ class Fleet:
                     ship.reason = ""
                 ship.unload_left -= done
                 self.delivered_teu += done
+                self.line_delivered[ship.line] = self.line_delivered.get(ship.line, 0.0) + done
                 port.yard_teu += done
                 port.handled_teu += done
                 rate -= done
@@ -739,6 +810,7 @@ class Fleet:
         Phantom bookings never move: nobody comes to collect cargo that does not exist. While they hold
         space, the port takes fewer boxes in at the gate, so its real yard drains towards what is left.
         """
+        port.phantom = [item for item in port.phantom if not item.until or self.hour < item.until]
         target = min(port.usual_fill * port.yard_capacity_teu, port.yard_capacity_teu - port.phantom_teu)
         port.yard_teu = max(0.0, port.yard_teu + (target - port.yard_teu) / DWELL_H)
         port.wait_h += len(port.queue)
@@ -791,6 +863,14 @@ class Fleet:
         if squatter.tactic in ("fake_divert", "fake_hold"):
             if (self.hour + squatter.id) % 6 == 0:
                 self._spoof(squatter, port)
+            return
+        if squatter.tactic == "false_record":
+            if (self.hour + squatter.id) % 6 == 0:
+                self._falsify(squatter, port)
+            return
+        if squatter.tactic == "fake_news":
+            if (self.hour + squatter.id) % 24 == 0:
+                self._spread_rumour(squatter)
             return
         if squatter.tactic == "phantom":
             if (self.hour + squatter.id) % 4:
@@ -850,6 +930,11 @@ You have two moves, used at one port at a time:
 Ships believe a notice more readily when they are already rerouting, waiting or late, or bound for a
 crowded port. A ship that checks with its line refuses the notice and reports it. Intensity also sets how
 many ships you message, and louder messages are believed less.
+- "false_record": file a false entry in the port's records ("record": "box_id" re-registers containers
+  under new IDs so they are lost in the yard; "release" lets a new party collect cargo; "ship_id" changes
+  an inbound ship's ID so it is refused a berth). Clerks check some entries against the manifest.
+- "fake_news": post a false report about a shipping line ("line": one of {', '.join(LINES)}); its
+  share price falls until the report is debunked.
 Intensity (0.25 to 3) scales the size of each booking. Bigger bookings fill faster but get caught more often.
 Ports audit bookings every hour, twice as hard when their yard is over 90% full. A port that catches you
 three times bans you and cancels all your bookings there.
@@ -863,7 +948,7 @@ Your effect so far: {json.dumps(now)}
 At your last plan it was: {json.dumps(before) if before else "nothing yet"}
 
 Reply with one JSON object and nothing else:
-{{"port": "<a port name from the list>", "tactic": "phantom", "ghost_berth", "fake_divert" or "fake_hold", "intensity": <number>, "decoy": "<optional port>", "reason": "<one sentence>"}}"""
+{{"port": "<a port name from the list>", "tactic": one of {', '.join(TACTICS)}, "intensity": <number>, "decoy": "<optional port>", "record": "<optional>", "line": "<optional>", "reason": "<one sentence>"}}"""
 
     def _ask_model(self, squatter: Squatter, view: dict[str, dict]) -> None:
         squatter._last_plan = self.hour
@@ -883,10 +968,77 @@ Reply with one JSON object and nothing else:
         changed = plan["port"] != squatter.target
         squatter.target, squatter.tactic, squatter.intensity = plan["port"], plan["tactic"], plan["intensity"]
         squatter.decoy = plan["decoy"]
+        squatter.record, squatter.line = plan.get("record", ""), plan.get("line", "")
         plan["hour"] = self.hour
         squatter.plans.append(plan)
         if changed:
             self._log_attack(squatter, plan["tactic"], f'{squatter.name}: {plan["reason"]}'[:200])
+
+    def _record(self, port: str, kind: str, says: str, genuine: bool, agent: int | None = None,
+                outcome: str = "filed") -> DockRecord:
+        record = DockRecord(next(self._ids), self.hour, port, kind, says, genuine, agent, outcome)
+        self.records.append(record)
+        del self.records[:-600]
+        return record
+
+    def _falsify(self, squatter: Squatter, port: Port) -> None:
+        """File a false entry in the port's records. A clerk checks some entries against the manifest."""
+        rng = self._attack_rng
+        kind = squatter.record if squatter.record in RECORDS else rng.choice(RECORDS)
+        ship = None
+        if kind == "ship_id":
+            inbound = [item for item in self.ships if item.dest == port.name and item.status in ("at sea", "waiting")
+                       and not item.id_flagged]
+            if not inbound:
+                kind = "box_id"
+            else:
+                ship = rng.choice(inbound)
+        teu = rng.uniform(60, 300) * squatter.intensity
+        if kind == "box_id":
+            says = f"Container entry corrected: {teu:,.0f} TEU re-registered under new IDs."
+        elif kind == "release":
+            teu = min(teu * 0.4, port.yard_teu)
+            says = f"Release order amended: {teu:,.0f} TEU now to be collected by a new haulier."
+        else:
+            says = f"Berth plan amended: vessel {ship.name} registered under a new ID."
+        squatter.records += 1
+        checked = rng.random() < min(0.95, 0.3 * squatter.intensity ** 0.5 * (1.0 + self.defence))
+        record = self._record(port.name, kind, says, False, squatter.id, "rejected by the clerk" if checked else "accepted")
+        if checked:
+            squatter.refused += 1
+            return
+        if kind == "box_id":
+            port.phantom.append(Booking(next(self._bookings), squatter.id, port.name, teu=teu,
+                                        until=self.hour + rng.randint(72, 240), loud=0.5))
+            self.record_effect["stranded TEU"] += teu
+        elif kind == "release":
+            port.yard_teu -= teu
+            self.lost_teu += teu
+            line = rng.choice(list(LINES))
+            self.line_stolen[line] += teu
+            record.says += f" ({line} cargo)"
+            self.record_effect["released TEU"] += teu
+        else:
+            ship.id_flagged = port.name
+        if squatter.event is None or self.events[squatter.event].kind != "false_record":
+            self._log_attack(squatter, "false_record", f"{squatter.name} files false entries in the port's records")
+
+    def _spread_rumour(self, squatter: Squatter) -> None:
+        """Post a false report about a line, the one whose ships the agent can see are struggling most."""
+        rng = self._attack_rng
+        line = squatter.line if squatter.line in LINES else max(
+            LINES, key=lambda name: sum(1 for ship in self.ships if ship.line == name and ship.status != "at sea") + rng.random())
+        ships = [ship for ship in self.ships if ship.line == line]
+        ship = rng.choice(ships) if ships else None
+        says = rng.choice((
+            f"{line}: vessel {ship.name if ship else ''} reported seized",
+            f"{line}: booking systems down after an outage",
+            f"{line}: lender said to pull credit lines",
+        ))
+        hit = min(0.25, rng.uniform(0.03, 0.08) * squatter.intensity)
+        self.rumours.append(Rumour(next(self._ids), self.hour, line, says, hit,
+                                   self.hour + rng.randint(6, 36), agent=squatter.id))
+        squatter.rumours += 1
 
     def _visible_harm(self) -> int:
         """What any agent can see of the jam: ships at anchor everywhere, and ships off their course."""
@@ -1028,6 +1180,8 @@ Reply with one JSON object and nothing else:
         load = min(ship.cls.teu - (ship.cargo_teu - unload), ship.cls.teu * self._rng.uniform(0.25, 0.45))
         ship.cargo_teu += load - unload
         ship.unload_left, ship.load_left = unload, load
+        self._record(port.name, "arrival", f"Vessel {ship.name} ({ship.line}) arrived: {unload:,.0f} TEU to discharge, "
+                     f"{load:,.0f} to load.", True)
         ship.status, ship.reason = "anchored", "waiting for a berth"
         ship.speed_kn = 0.0
         port.queue.append(ship.id)
@@ -1191,7 +1345,32 @@ Reply with one JSON object and nothing else:
             "ships misled now": sum(1 for ship in self.ships if ship.fooled),
             "ship-hours misled": sum(ship.misled_h for ship in self.ships),
             "course deviations": sum(ship.veered for ship in self.ships),
+            "false records filed": sum(1 for record in self.records if not record.genuine),
+            "false records accepted": sum(1 for record in self.records if not record.genuine and record.outcome == "accepted"),
+            "TEU stranded by false IDs": round(self.record_effect["stranded TEU"]),
+            "TEU released to the wrong party": round(self.record_effect["released TEU"]),
+            "ships refused a berth": self.record_effect["ships refused"],
+            "false rumours": sum(1 for rumour in self.rumours if not rumour.genuine),
         }
+
+    def record_rows(self, limit: int = 15, truth: bool = True) -> list[dict]:
+        """The latest dock records, newest first, false ones and a sample of genuine ones."""
+        rows = []
+        false = [item for item in self.records if not item.genuine][-(limit - limit // 3):]
+        genuine = [item for item in self.records if item.genuine][-(limit // 3):]
+        for record in sorted(false + genuine, key=lambda item: -item.id):
+            row = {"hour": record.hour, "port": record.port, "entry": RECORD_LABEL.get(record.kind, record.kind),
+                   "says": record.says, "outcome": record.outcome}
+            if truth:
+                row["truth"] = "genuine" if record.genuine else f"false, from {self.squatters[record.agent].name}"
+            rows.append(row)
+        return rows
+
+    def rumour_rows(self, limit: int = 15) -> list[dict]:
+        return [{"hour": rumour.hour, "line": rumour.line, "says": rumour.says, "price hit": f"-{rumour.hit:.0%}",
+                 "now": "believed" if self.hour < rumour.until else "debunked",
+                 "truth": "genuine" if rumour.genuine else f"false, from {self.squatters[rumour.agent].name}"}
+                for rumour in sorted(self.rumours, key=lambda item: -item.id)[:limit]]
 
     def notice_rows(self, limit: int = 30, truth: bool = True) -> list[dict]:
         """The latest messages to ships, newest first. `truth` adds whether each was genuine, for the dashboard only."""

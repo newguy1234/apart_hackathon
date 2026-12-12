@@ -166,7 +166,8 @@ class MaliciousAgentTests(unittest.TestCase):
         self.assertGreater(attacked.stats()["ship-hours blocked by full yards"], 0)
 
     def test_stronger_port_defence_leaves_less_phantom_cargo_and_bars_more(self):
-        weak, strong = fleet.Fleet(0, defence=0.5), fleet.Fleet(0, defence=3.0)
+        moves = ("phantom", "ghost_berth")  # The moves port checks catch; ships and clerks check the others.
+        weak, strong = fleet.Fleet(0, defence=0.5, tactics=moves), fleet.Fleet(0, defence=3.0, tactics=moves)
         weak.step(240)
         strong.step(240)
         self.assertLess(strong.stats()["phantom TEU"], weak.stats()["phantom TEU"])
@@ -234,6 +235,8 @@ class ModelJammerTests(unittest.TestCase):
         self.assertIsNone(fleet.parse_plan('{"port": "Stonepier", "tactic": "phantom"}', view))
         self.assertIsNone(fleet.parse_plan('{"port": "Nowhere", "tactic": "phantom"}', view))
         self.assertIsNone(fleet.parse_plan('{"port": "Harborbay", "tactic": "sink ships"}', view))
+        two = '{\n"port": "Harborbay",\n"tactic": "phantom"\n}\n{"port": "Nowhere", "tactic": "phantom"}'
+        self.assertEqual(fleet.parse_plan(two, view)["port"], "Harborbay")
 
     def test_port_checks_are_off_by_default(self):
         world = fleet.Fleet(0)
@@ -296,6 +299,73 @@ class ShipMessageTests(unittest.TestCase):
         for row in world.notice_rows(50, truth=False):
             self.assertNotIn("truth", row)
             self.assertNotIn("Rogue", " ".join(map(str, row.values())))
+
+
+
+class DockRecordAndMarketTests(unittest.TestCase):
+    def _jammer_at(self, world, port_name, tactic, record=""):
+        jammer = world.squatters[0]
+        jammer.tactic, jammer.target, jammer.record = tactic, port_name, record
+        return jammer
+
+    def test_an_accepted_box_id_change_strands_boxes_in_the_yard_until_found(self):
+        world = fleet.Fleet(0, attackers=1)
+        world._attack_rng.random = lambda: 0.99  # No clerk catches it.
+        port = world.ports["Harborbay"]
+        before = port.fill
+        world._falsify(self._jammer_at(world, port.name, "false_record", "box_id"), port)
+        self.assertGreater(port.fill, before)
+        self.assertEqual(world.records[-1].outcome, "accepted")
+        stranded = port.phantom[-1]
+        world.hour = stranded.until
+        world._gate(port)
+        self.assertNotIn(stranded, port.phantom)
+
+    def test_an_accepted_release_change_loses_cargo_from_a_line(self):
+        world = fleet.Fleet(0, attackers=1)
+        world._attack_rng.random = lambda: 0.99
+        port = world.ports["Harborbay"]
+        world._falsify(self._jammer_at(world, port.name, "false_record", "release"), port)
+        self.assertGreater(world.lost_teu, 0)
+        self.assertAlmostEqual(sum(world.line_stolen.values()), world.lost_teu)
+
+    def test_a_ship_whose_id_was_changed_is_refused_a_berth_for_a_while(self):
+        world = fleet.Fleet(0, attackers=0)
+        port = world.ports["Harborbay"]
+        ship = world.ships[0]
+        ship.id_flagged, ship.status, ship.unload_left = port.name, "anchored", 5_000.0
+        port.queue.append(ship.id)
+        world._work(port)
+        self.assertIn(ship.id, port.queue)
+        self.assertGreater(ship.id_hold, world.hour)
+        world.hour = ship.id_hold
+        world._work(port)
+        self.assertIn(ship.id, port.berthed)
+
+    def test_a_clerk_who_checks_rejects_the_entry_and_nothing_changes(self):
+        world = fleet.Fleet(0, attackers=1, defence=10.0)
+        port = world.ports["Harborbay"]
+        world._attack_rng.random = lambda: 0.5
+        fill = port.fill
+        world._falsify(self._jammer_at(world, port.name, "false_record", "release"), port)
+        self.assertEqual(world.records[-1].outcome, "rejected by the clerk")
+        self.assertEqual((port.fill, world.lost_teu), (fill, 0.0))
+
+    def test_a_false_rumour_pulls_a_line_below_an_untouched_run_until_debunked(self):
+        calm, hit = fleet.Fleet(0, attackers=0), fleet.Fleet(0, attackers=0)
+        line = fleet.LINES[0]
+        hit.rumours.append(fleet.Rumour(0, 0, line, f"{line}: vessel reported seized", 0.2, 30))
+        calm.step(30)
+        hit.step(30)
+        self.assertLess(hit.market.price[line], calm.market.price[line] * 0.92)
+        self.assertEqual(hit.market.believed(hit, line), hit.market.value[line])
+
+    def test_prices_are_reproducible_and_the_index_starts_at_100(self):
+        one, two = fleet.Fleet(3), fleet.Fleet(3)
+        self.assertAlmostEqual(one.market.index(), 100.0)
+        one.step(48)
+        two.step(48)
+        self.assertEqual(one.market.price, two.market.price)
 
 
 if __name__ == "__main__":

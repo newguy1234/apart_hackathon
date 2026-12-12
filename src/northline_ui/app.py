@@ -183,6 +183,33 @@ def _full_width_layout(num_components):
 # Mesa's default puts two half-width panels side by side, which squeezes the map.
 solara_viz.make_initial_grid_layout = _full_width_layout
 
+# What each tab inside a page is called, by the id of its first component. Mesa labels them "Page 0", "Page 1".
+TAB_NAMES: dict[int, str] = {}
+
+
+@solara.component
+def NamedComponentsView(components, model):
+    """Mesa's tabbed view of a page's components, with each tab named after what it shows."""
+    tab, set_tab = solara.use_state(0)
+    if not components:
+        return
+    components = [item if isinstance(item, tuple) else (item, 0) for item in components]
+    pages: dict[int, list] = {}
+    for component, index in components:
+        pages.setdefault(index, []).append(component)
+    order = sorted(pages)
+    if len(order) > 1:
+        with solara.v.Tabs(v_model=tab, on_v_model=set_tab):
+            for index in order:
+                solara.v.Tab(children=[TAB_NAMES.get(id(pages[index][0]), f"Page {index}")])
+    page = pages[order[min(tab, len(order) - 1)]]
+    with solara.Column(style={"width": "100%"}):
+        for component in page:
+            solara_viz._wrap_component(component)(model)
+
+
+solara_viz.ComponentsView = NamedComponentsView
+
 
 def build(**overrides) -> NorthlineModel:
     """A model with the sidebar defaults, for the page and for scripts."""
@@ -192,6 +219,8 @@ def build(**overrides) -> NorthlineModel:
 
 
 _ARENA_MODEL = build()
+TAB_NAMES.update({id(Overview): "Overview: world map, share price and traders",
+                  id(Desk): "Booking desk: ledger and messages", id(Seal): "What each agent can see"})
 
 
 @solara.component
@@ -235,6 +264,9 @@ def FleetStatus(model: FleetModel):
         keys = ("false notices sent", "false notices believed", "genuine notices", "ships misled now",
                 "ship-hours misled", "course deviations")
         _table([{key: f"{stats[key]:,}" for key in keys}], "")
+        keys = ("false records filed", "false records accepted", "TEU stranded by false IDs",
+                "TEU released to the wrong party", "ships refused a berth", "false rumours")
+        _table([{key: f"{stats[key]:,}" for key in keys}], "")
         solara.Markdown("**Start an event now**")
         with solara.Row(style={"flex-wrap": "wrap", "gap": "6px"}):
             for kind in fleet.EVENTS:
@@ -277,7 +309,7 @@ def FleetAttacks(model: FleetModel):
     world = model.fleet
     with solara.Card("Traffic jams: port capacity and the agents trying to jam it"):
         solara.Markdown("_Jammers try to cause traffic jams at ports: phantom bookings fill the yard so ships cannot "
-                        "comes, and ghost reservations take berths so ships wait at anchor. They also send ships "
+                        "unload, and ghost reservations take berths so ships wait at anchor. They also send ships "
                         "false notices posing as port control (your port is closed, divert; or hold at sea); a ship "
                         "that believes one veers off course, and ships already rerouting or late believe more "
                         "readily. Rule-based jammers follow "
@@ -300,6 +332,11 @@ def FleetAttacks(model: FleetModel):
         solara.Markdown("**Messages to ships**, newest first. Ships see only who a message says it is from; "
                         "the last column is the truth, shown here and never to the ship.")
         _table(world.notice_rows(15), "No messages yet.")
+        solara.Markdown("**Dock records**, the latest false entries and a few genuine ones. A false entry can "
+                        "change a container's ID (the box is lost in the yard and takes space), who may collect it "
+                        "(it leaves with the wrong party), or an inbound ship's ID (it is refused a berth until "
+                        "checked). Clerks check some entries against the manifest.")
+        _table(world.record_rows(15), "No records yet.")
         fullest = sorted(world.ports.values(), key=lambda port: -port.fill)[:10]
         _table([
             {"port": port.name, "yard full": f"{port.fill:.0%}", "capacity TEU": f"{port.yard_capacity_teu:,.0f}",
@@ -320,6 +357,49 @@ def FleetOverview(model: FleetModel):
         FleetEvents(model)
 
 
+@solara.component
+def MarketChart(model: FleetModel):
+    update_counter.get()
+    market = model.fleet.market
+    figure = Figure(figsize=(9, 4))
+    axes = figure.subplots()
+    if market.history:
+        hours = [row["hour"] for row in market.history]
+        for line in market.lines:
+            axes.plot(hours, [100 * row[line] / market.start[line] for row in market.history], linewidth=1.2, label=line)
+        axes.plot(hours, [row["index"] for row in market.history], color="#111827", linewidth=2.2, label="Index")
+        for rumour in model.fleet.rumours:
+            if not rumour.genuine:
+                axes.axvspan(rumour.hour, min(rumour.until, model.fleet.hour), color="#f472b6", alpha=0.06, zorder=0)
+    axes.axhline(100, color="#e5e7eb", linewidth=1, zorder=0)
+    axes.set_xlabel("Simulated hour")
+    axes.set_ylabel("Share price, 100 = start")
+    axes.legend(loc="upper left", fontsize=7, frameon=False, ncol=3)
+    axes.spines[["top", "right"]].set_visible(False)
+    figure.tight_layout()
+    solara.FigureMatplotlib(figure)
+
+
+@solara.component
+def MarketOverview(model: FleetModel):
+    update_counter.get()
+    world = model.fleet
+    with solara.Column(style={"width": "100%"}):
+        with solara.Card(f"Shipping line shares: day {world.hour // 24 + 1}, {world.hour % 24:02d}:00, "
+                         f"index {world.market.index():.1f}"):
+            solara.Markdown("_Each line's share is traded by scripted traders: fundamental traders buy below what "
+                            "they think the line is worth, trend followers chase moves, noise traders trade at random. "
+                            "What a line is thought to be worth moves with the cargo it delivers, its ships misled or "
+                            "stuck, cargo stolen from it in false releases, and rumours not yet debunked. Pink bands "
+                            "are false rumours while traders believe them. This page runs the same world as the fleet "
+                            "page. Every line is made up._")
+            MarketChart(model)
+            _table(world.market.rows(world), "")
+        with solara.Card("Reports about lines, newest first"):
+            solara.Markdown("_Traders see only the report. The truth column is the harness's, shown here only._")
+            _table(world.rumour_rows(15), "No reports yet.")
+
+
 _FLEET_MODEL = FleetModel()
 
 
@@ -334,8 +414,42 @@ def FleetPage():
     )
 
 
+@solara.component
+def MarketPage():
+    SolaraViz(
+        _FLEET_MODEL,
+        components=[(MarketOverview, 0)],
+        model_params=fleet_parameters(),
+        play_interval=200,
+        name="Shipping line share prices",
+    )
+
+
+TAB_NAMES.update({id(FleetOverview): "World fleet, traffic jams and attacks",
+                  id(MarketOverview): "Shipping line share prices"})
+
+
+@solara.component
+def Layout(children=[]):  # noqa: B006, the signature Solara expects of a layout.
+    """Solara's app layout, with the page tabs named by each route's label instead of its path."""
+    route, all_routes = solara.use_route()
+    router = solara.use_router()
+    index = all_routes.index(route) if route in all_routes else 0
+
+    def go(number: int) -> None:
+        router.push(solara.resolve_path(all_routes[number]))
+
+    with solara.AppLayout(navigation=False):
+        with solara.lab.Tabs(value=index, on_value=go, align="center"):
+            for item in all_routes:
+                solara.lab.Tab(item.label or item.path)
+        solara.Column(children=children, style={"width": "100%"})
+
+
 routes = [
-    solara.Route(path="/", component=ScreeningPage, label="Screening desk, live"),
-    solara.Route(path="arena", component=ArenaPage, label="Arena and world map"),
-    solara.Route(path="fleet", component=FleetPage, label="World fleet and events"),
+    # Solara skips a module-level Layout when the module defines routes, so the root route carries it.
+    solara.Route(path="/", component=ScreeningPage, label="Screening desk", layout=Layout),
+    solara.Route(path="arena", component=ArenaPage, label="Arena and map"),
+    solara.Route(path="fleet", component=FleetPage, label="World fleet and jams"),
+    solara.Route(path="market", component=MarketPage, label="Share prices"),
 ]
