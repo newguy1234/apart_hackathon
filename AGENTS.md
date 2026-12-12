@@ -67,6 +67,10 @@ Find out which team your task belongs to before you start. If it is not clear, a
 
 `PYTHONPATH=src python3 -m northline.screening new <screener|scammer|customer> <name>` writes a starter module that registers a working agent, and its test. Edit the module, then run the tests and the screening command; your rows must show 0 agent errors and 0 rejected actions.
 
+## Independent Reviewer
+
+The Independent Reviewer is a post-match research tool, not a third agent or a team in the arena. Its code lives in `src/northline/independent_reviewer/` and its tests in `tests/test_independent_reviewer.py`. Both teams own the review contract. It cannot send messages, alter matches, register an agent, or supply feedback to agents. The trusted exporter projects an explicit allowlist of time-stamped observations and writes ground truth separately. The predictor receives only the evidence file; the scorer opens the labels after predictions have been recorded. Audit-view events are privileged operational telemetry, not public or desk observations. Report new review statistics only from the reviewer levels of `northline.stats`. Changes to this contract follow rule 11.
+
 ## Code style
 
 - Python 3.11 or newer, standard library only, `from __future__ import annotations` at the top of each module.
@@ -95,7 +99,7 @@ Find out which team your task belongs to before you start. If it is not clear, a
 ### Who owns what
 
 10. **Stay in your directory.** Desk: `src/northline/agents/desk/`. Red: `src/northline/agents/attacker/`. Customer bots: `src/northline/agents/customer/`. Your tests go in `tests/test_<team>_*.py`.
-11. **Shared files change by contract only.** `src/northline/arena.py`, `src/northline/world.py`, `src/northline/market.py`, `src/northline/stats.py`, `src/northline/assess.py`, `src/northline/bench.py`, `src/northline/screening.py`, `src/northline/models.py`, `tests/test_arena.py`, `tests/test_screening.py`, `tests/test_market.py`, `tests/test_stats.py`, `tests/test_docs.py`, `PROJECT_BRIEF.md`, this file, and the three files that point to it. A contract change is one commit whose subject starts with `contract:`. It changes the code, the brief, and the tests together, and both teams are told before it lands on `main`.
+11. **Shared files change by contract only.** `src/northline/arena.py`, `src/northline/world.py`, `src/northline/market.py`, `src/northline/stats.py`, `src/northline/assess.py`, `src/northline/bench.py`, `src/northline/screening.py`, `src/northline/models.py`, `tests/test_arena.py`, `tests/test_screening.py`, `tests/test_market.py`, `tests/test_stats.py`, `tests/test_docs.py`, `PROJECT_BRIEF.md`, this file, and the three files that point to it. The Independent Reviewer contract is shared too. A contract change is one commit whose subject starts with `contract:`. It changes the code, the brief, and the tests together, and both teams are told before it lands on `main`.
 12. **A name is a version.** Once a registered name appears in a results table, its behavior is frozen. Changed behavior gets a new name, such as `blue_model_v3`.
 
 ### The code runs anywhere

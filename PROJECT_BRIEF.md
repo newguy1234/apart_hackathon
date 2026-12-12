@@ -283,6 +283,18 @@ PYTHONPATH=src python3 -m northline.screening new screener my_screener
 PYTHONPATH=src python3 -m northline.agents.attacker.scamgen --n 20000
 ```
 
+## Independent Reviewer
+
+A read-only, post-match attribution research component, separate from both registered teams. It consumes projected, timestamped evidence, never the opened seal. The public view receives only the public tape and published events; the audit view additionally receives coarse operational gate and treasury event types. Neither view receives hidden book values, twin prices, case names, seeds, agent identities, message text or truth labels. The audit view is a privileged sensor assumption, not a claim of public availability. The prediction process evaluates prefixes chronologically and records provisional causal judgments, abstentions, and first alert times. A market deviation alone does not identify a cause. A gate event supports a provisional operational-fault judgment; ambiguous or payment-only evidence does not identify a responsible actor. Screening flags receive manual-review dispositions, not assertions of malicious authorship. The independent scorer opens the labels only after predictions have been written and verifies hashes and replay consistency. This is logical separation, not an operating-system sandbox or cryptographic proof of unbiased conduct.
+
+Reviewer statistics are declared in `northline.stats` at levels `reviewer` and `reviewer_screening`, with explicit denominators. Early warning is strictly before disclosure; clean alerts are reported separately. Cause coverage, incident accuracy (abstentions counted as unsuccessful), selective accuracy, wrong provisional calls and lead times are reported separately. Flag statistics use flags as their unit, not requests or senders. These are exploratory controls, not a calibrated attribution model, and the built-in export campaign contains no active Red agents. No mapping to the external six-type actor taxonomy is implied.
+
+```bash
+PYTHONPATH=src python3 -m northline.independent_reviewer.campaign export-controls --out results/reviewer_controls --seeds 100 101
+PYTHONPATH=src python3 -m northline.independent_reviewer.campaign predict --evidence results/reviewer_controls/evidence.json --out results/reviewer_controls/predictions.json
+PYTHONPATH=src python3 -m northline.independent_reviewer.campaign score --evidence results/reviewer_controls/evidence.json --predictions results/reviewer_controls/predictions.json --labels results/reviewer_controls/sealed_labels.json --out results/reviewer_controls/score.json
+```
+
 ## The plan
 
 Each stage ends when its condition is true. Stage 0 is done.
