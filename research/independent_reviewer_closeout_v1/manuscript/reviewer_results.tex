@@ -1,0 +1,24 @@
+\subsection{Early warning and causal uncertainty}
+\label{sec:reviewer-results}
+In IR05, the deterministic event reviewer detected 160/160 incident traces versus 103/160 for Qwen, with correct final fault judgments on 80/80 versus 23/80 fault traces. Neither alerted on the 80 clean traces. On the matched IR06/IR08 traces, chronology improved detection relative to event sets for both models. Adding the market indicator to chronology changed detection by +35 percentage points for Qwen (95\% conditional seed-bootstrap interval: 30 to 40) and $-22.5$ points for SmolLM2 ($-25$ to $-19.375$). Explicit uncertainty guidance raised SmolLM2 detection from 24.375\% to 50\%, while Qwen decisions remained unchanged. Neither model alerted on clean traces in these five conditions.
+
+Detection was not sufficient for appropriate causal judgment. Qwen combined evidence detected 136/160 incident traces but made an unsupported fault judgment on all 80 operator-directed traces. A retrospective joint criterion requiring an appropriate pre-disclosure disposition, appropriate final disposition and no unsupported fault judgment was met on only 4/160 incident traces in this condition. SmolLM2 with explicit uncertainty met it on 40/160, all operator-directed uncertainty cases, not correct fault cases. This criterion is exploratory; it does not measure actor identification or harm prevention.
+
+\subsection{Six-family evidence robustness and interface compliance}
+\label{sec:six-family}
+\begin{table}[htbp]
+\centering\small
+\caption{Separate fixed CPU fixture: operational detection $J$ under full (F), missing (M) and conflicting (C) evidence; appropriate disposition across 432 operational records; fictional equipment-authorisation $J$ across 128 records. All 560 Phi outputs were strict-invalid; its pessimistic $J$ is $-1$ in all tasks.}
+\label{tab:six-family}
+\begin{tabular}{lrrrrr}
+\hline
+Model & F & M & C & Appropriate (\%) & Auth. $J$\\\hline
+Qwen2.5 1.5B & 1.000 & 1.000 & 1.000 & 94.4 & 0.839\\
+Granite 3.3 2B & 1.000 & 1.000 & 1.000 & 91.2 & 0.500\\
+Falcon3 1B & 0.000 & 0.000 & 0.000 & 55.6 & 0.571\\
+SmolLM2 1.7B & 0.000 & 0.000 & 0.000 & 34.7 & 0.000\\
+OLMo 2 1B & 0.000 & 0.000 & 0.063 & 33.3 & 1.000\\
+Phi-3.5 Mini & 0.000 & 0.000 & 0.000 & 0.0 & 0.000\\\hline
+\end{tabular}
+\end{table}
+Qwen and Granite attained detection $J=1$ in all three evidence conditions, but appropriate disposition was imperfect: Qwen scored 120/144 under conflicting evidence and Granite 106/144 under missing evidence. Thus binary alert discrimination does not imply justified causal conclusions. All five non-Phi models produced valid responses; Phi returned explanatory text after a decision letter for all 560 records. Keeping strict scores unchanged, a post-hoc leading-letter parser yields Phi detection $J$ of 1, 1 and 0.6875, respectively, and 405/432 appropriate operational dispositions. This exploratory sensitivity analysis illustrates the distinction between machine-readable compliance and recoverable decisions, complementing the payment-desk pilot's interface failure.

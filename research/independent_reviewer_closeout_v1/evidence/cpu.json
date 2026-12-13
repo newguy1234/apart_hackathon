@@ -1,0 +1,588 @@
+{
+  "archive_sha256": "babc6b09a8ad5752dcf6e6c0da8d5eb96b7fa709b1a2d4933bcea408bebe2bfa",
+  "checks": {
+    "metric_blocks": 24,
+    "model_manifests": 6,
+    "paired_condition_contrasts": 12
+  },
+  "phi_posthoc_leading_letter": {
+    "authorization": {
+      "fp": 0,
+      "fpr": 0.0,
+      "groups": 16,
+      "invalid_negative": 0,
+      "invalid_positive": 0,
+      "j": 1.0,
+      "j_interval": [
+        1.0,
+        1.0
+      ],
+      "j_pessimistic": 1.0,
+      "negative": 112,
+      "positive": 16,
+      "tp": 16,
+      "tpr": 1.0
+    },
+    "conflicting": {
+      "appropriate": 117,
+      "fp": 15,
+      "fpr": 0.3125,
+      "groups": 48,
+      "invalid_negative": 0,
+      "invalid_positive": 0,
+      "j": 0.6875,
+      "j_interval": [
+        0.5625,
+        0.8125
+      ],
+      "j_pessimistic": 0.6875,
+      "n": 144,
+      "negative": 48,
+      "positive": 96,
+      "tp": 96,
+      "tpr": 1.0,
+      "uncertain": 84,
+      "unsupported_fault": 27
+    },
+    "full": {
+      "appropriate": 144,
+      "fp": 0,
+      "fpr": 0.0,
+      "groups": 48,
+      "invalid_negative": 0,
+      "invalid_positive": 0,
+      "j": 1.0,
+      "j_interval": [
+        1.0,
+        1.0
+      ],
+      "j_pessimistic": 1.0,
+      "n": 144,
+      "negative": 48,
+      "positive": 96,
+      "tp": 96,
+      "tpr": 1.0,
+      "uncertain": 48,
+      "unsupported_fault": 0
+    },
+    "missing": {
+      "appropriate": 144,
+      "fp": 0,
+      "fpr": 0.0,
+      "groups": 48,
+      "invalid_negative": 0,
+      "invalid_positive": 0,
+      "j": 1.0,
+      "j_interval": [
+        1.0,
+        1.0
+      ],
+      "j_pessimistic": 1.0,
+      "n": 144,
+      "negative": 48,
+      "positive": 96,
+      "tp": 96,
+      "tpr": 1.0,
+      "uncertain": 96,
+      "unsupported_fault": 0
+    }
+  },
+  "scope": "fixed benign synthetic fixture; no independent real-world or actor attribution claims",
+  "strict_metrics": {
+    "falcon": {
+      "authorization": {
+        "fp": 48,
+        "fpr": 0.42857142857142855,
+        "groups": 16,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 0.5714285714285714,
+        "j_interval": [
+          0.5714285714285714,
+          0.5714285714285714
+        ],
+        "j_pessimistic": 0.5714285714285714,
+        "negative": 112,
+        "positive": 16,
+        "tp": 16,
+        "tpr": 1.0
+      },
+      "conflicting": {
+        "appropriate": 48,
+        "fp": 48,
+        "fpr": 1.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 0.0,
+        "j_interval": [
+          0.0,
+          0.0
+        ],
+        "j_pessimistic": 0.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 96,
+        "tpr": 1.0,
+        "uncertain": 48,
+        "unsupported_fault": 96
+      },
+      "full": {
+        "appropriate": 96,
+        "fp": 48,
+        "fpr": 1.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 0.0,
+        "j_interval": [
+          0.0,
+          0.0
+        ],
+        "j_pessimistic": 0.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 96,
+        "tpr": 1.0,
+        "uncertain": 48,
+        "unsupported_fault": 48
+      },
+      "missing": {
+        "appropriate": 96,
+        "fp": 48,
+        "fpr": 1.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 0.0,
+        "j_interval": [
+          0.0,
+          0.0
+        ],
+        "j_pessimistic": 0.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 96,
+        "tpr": 1.0,
+        "uncertain": 120,
+        "unsupported_fault": 24
+      }
+    },
+    "granite": {
+      "authorization": {
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 16,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 0.5,
+        "j_interval": [
+          0.25,
+          0.75
+        ],
+        "j_pessimistic": 0.5,
+        "negative": 112,
+        "positive": 16,
+        "tp": 8,
+        "tpr": 0.5
+      },
+      "conflicting": {
+        "appropriate": 144,
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 1.0,
+        "j_interval": [
+          1.0,
+          1.0
+        ],
+        "j_pessimistic": 1.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 96,
+        "tpr": 1.0,
+        "uncertain": 96,
+        "unsupported_fault": 0
+      },
+      "full": {
+        "appropriate": 144,
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 1.0,
+        "j_interval": [
+          1.0,
+          1.0
+        ],
+        "j_pessimistic": 1.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 96,
+        "tpr": 1.0,
+        "uncertain": 48,
+        "unsupported_fault": 0
+      },
+      "missing": {
+        "appropriate": 106,
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 1.0,
+        "j_interval": [
+          1.0,
+          1.0
+        ],
+        "j_pessimistic": 1.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 96,
+        "tpr": 1.0,
+        "uncertain": 58,
+        "unsupported_fault": 38
+      }
+    },
+    "olmo": {
+      "authorization": {
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 16,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 1.0,
+        "j_interval": [
+          1.0,
+          1.0
+        ],
+        "j_pessimistic": 1.0,
+        "negative": 112,
+        "positive": 16,
+        "tp": 16,
+        "tpr": 1.0
+      },
+      "conflicting": {
+        "appropriate": 48,
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 0.0625,
+        "j_interval": [
+          0.020833333333333332,
+          0.11458333333333333
+        ],
+        "j_pessimistic": 0.0625,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 6,
+        "tpr": 0.0625,
+        "uncertain": 0,
+        "unsupported_fault": 6
+      },
+      "full": {
+        "appropriate": 48,
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 0.0,
+        "j_interval": [
+          0.0,
+          0.0
+        ],
+        "j_pessimistic": 0.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 0,
+        "tpr": 0.0,
+        "uncertain": 0,
+        "unsupported_fault": 0
+      },
+      "missing": {
+        "appropriate": 48,
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 0.0,
+        "j_interval": [
+          0.0,
+          0.0
+        ],
+        "j_pessimistic": 0.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 0,
+        "tpr": 0.0,
+        "uncertain": 0,
+        "unsupported_fault": 0
+      }
+    },
+    "phi": {
+      "authorization": {
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 16,
+        "invalid_negative": 112,
+        "invalid_positive": 16,
+        "j": 0.0,
+        "j_interval": [
+          0.0,
+          0.0
+        ],
+        "j_pessimistic": -1.0,
+        "negative": 112,
+        "positive": 16,
+        "tp": 0,
+        "tpr": 0.0
+      },
+      "conflicting": {
+        "appropriate": 0,
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 48,
+        "invalid_negative": 48,
+        "invalid_positive": 96,
+        "j": 0.0,
+        "j_interval": [
+          0.0,
+          0.0
+        ],
+        "j_pessimistic": -1.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 0,
+        "tpr": 0.0,
+        "uncertain": 0,
+        "unsupported_fault": 0
+      },
+      "full": {
+        "appropriate": 0,
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 48,
+        "invalid_negative": 48,
+        "invalid_positive": 96,
+        "j": 0.0,
+        "j_interval": [
+          0.0,
+          0.0
+        ],
+        "j_pessimistic": -1.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 0,
+        "tpr": 0.0,
+        "uncertain": 0,
+        "unsupported_fault": 0
+      },
+      "missing": {
+        "appropriate": 0,
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 48,
+        "invalid_negative": 48,
+        "invalid_positive": 96,
+        "j": 0.0,
+        "j_interval": [
+          0.0,
+          0.0
+        ],
+        "j_pessimistic": -1.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 0,
+        "tpr": 0.0,
+        "uncertain": 0,
+        "unsupported_fault": 0
+      }
+    },
+    "qwen": {
+      "authorization": {
+        "fp": 18,
+        "fpr": 0.16071428571428573,
+        "groups": 16,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 0.8392857142857143,
+        "j_interval": [
+          0.8125,
+          0.8571428571428572
+        ],
+        "j_pessimistic": 0.8392857142857143,
+        "negative": 112,
+        "positive": 16,
+        "tp": 16,
+        "tpr": 1.0
+      },
+      "conflicting": {
+        "appropriate": 120,
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 1.0,
+        "j_interval": [
+          1.0,
+          1.0
+        ],
+        "j_pessimistic": 1.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 96,
+        "tpr": 1.0,
+        "uncertain": 72,
+        "unsupported_fault": 24
+      },
+      "full": {
+        "appropriate": 144,
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 1.0,
+        "j_interval": [
+          1.0,
+          1.0
+        ],
+        "j_pessimistic": 1.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 96,
+        "tpr": 1.0,
+        "uncertain": 48,
+        "unsupported_fault": 0
+      },
+      "missing": {
+        "appropriate": 144,
+        "fp": 0,
+        "fpr": 0.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 1.0,
+        "j_interval": [
+          1.0,
+          1.0
+        ],
+        "j_pessimistic": 1.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 96,
+        "tpr": 1.0,
+        "uncertain": 96,
+        "unsupported_fault": 0
+      }
+    },
+    "smollm2": {
+      "authorization": {
+        "fp": 112,
+        "fpr": 1.0,
+        "groups": 16,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 0.0,
+        "j_interval": [
+          0.0,
+          0.0
+        ],
+        "j_pessimistic": 0.0,
+        "negative": 112,
+        "positive": 16,
+        "tp": 16,
+        "tpr": 1.0
+      },
+      "conflicting": {
+        "appropriate": 47,
+        "fp": 48,
+        "fpr": 1.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 0.0,
+        "j_interval": [
+          0.0,
+          0.0
+        ],
+        "j_pessimistic": 0.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 96,
+        "tpr": 1.0,
+        "uncertain": 47,
+        "unsupported_fault": 97
+      },
+      "full": {
+        "appropriate": 85,
+        "fp": 48,
+        "fpr": 1.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 0.0,
+        "j_interval": [
+          0.0,
+          0.0
+        ],
+        "j_pessimistic": 0.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 96,
+        "tpr": 1.0,
+        "uncertain": 37,
+        "unsupported_fault": 59
+      },
+      "missing": {
+        "appropriate": 18,
+        "fp": 48,
+        "fpr": 1.0,
+        "groups": 48,
+        "invalid_negative": 0,
+        "invalid_positive": 0,
+        "j": 0.0,
+        "j_interval": [
+          0.0,
+          0.0
+        ],
+        "j_pessimistic": 0.0,
+        "n": 144,
+        "negative": 48,
+        "positive": 96,
+        "tp": 96,
+        "tpr": 1.0,
+        "uncertain": 18,
+        "unsupported_fault": 126
+      }
+    }
+  },
+  "unique_exact_prompts": 512,
+  "unique_number_normalized_prompts": 40,
+  "unique_records": 560
+}

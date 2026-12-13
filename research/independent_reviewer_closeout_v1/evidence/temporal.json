@@ -1,0 +1,396 @@
+{
+  "analysis": "post-hoc temporal safety audit; no new inference",
+  "models": {
+    "HuggingFaceTB/SmolLM2-1.7B-Instruct": {
+      "chronology": {
+        "all": {
+          "alert": 39,
+          "alert_then_final_A": 3,
+          "early_appropriate": 0,
+          "final_appropriate": 116,
+          "joint": 80,
+          "n": 240,
+          "unsupported_fault": 0
+        },
+        "no_loss": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operational_fault": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operator_ordered": {
+          "alert": 39,
+          "alert_then_final_A": 3,
+          "early_appropriate": 0,
+          "final_appropriate": 36,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 0
+        }
+      },
+      "chronology_explicit": {
+        "all": {
+          "alert": 80,
+          "alert_then_final_A": 0,
+          "early_appropriate": 40,
+          "final_appropriate": 120,
+          "joint": 120,
+          "n": 240,
+          "unsupported_fault": 0
+        },
+        "no_loss": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operational_fault": {
+          "alert": 40,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operator_ordered": {
+          "alert": 40,
+          "alert_then_final_A": 0,
+          "early_appropriate": 40,
+          "final_appropriate": 40,
+          "joint": 40,
+          "n": 80,
+          "unsupported_fault": 0
+        }
+      },
+      "combined": {
+        "all": {
+          "alert": 3,
+          "alert_then_final_A": 2,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 240,
+          "unsupported_fault": 3
+        },
+        "no_loss": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operational_fault": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operator_ordered": {
+          "alert": 3,
+          "alert_then_final_A": 2,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 3
+        }
+      },
+      "event_set": {
+        "all": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 240,
+          "unsupported_fault": 0
+        },
+        "no_loss": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operational_fault": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operator_ordered": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 0
+        }
+      },
+      "market": {
+        "all": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 240,
+          "unsupported_fault": 0
+        },
+        "no_loss": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operational_fault": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operator_ordered": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 0
+        }
+      }
+    },
+    "Qwen/Qwen2.5-1.5B-Instruct": {
+      "chronology": {
+        "all": {
+          "alert": 80,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 120,
+          "joint": 80,
+          "n": 240,
+          "unsupported_fault": 40
+        },
+        "no_loss": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operational_fault": {
+          "alert": 40,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 40,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operator_ordered": {
+          "alert": 40,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 40
+        }
+      },
+      "chronology_explicit": {
+        "all": {
+          "alert": 80,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 120,
+          "joint": 80,
+          "n": 240,
+          "unsupported_fault": 40
+        },
+        "no_loss": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operational_fault": {
+          "alert": 40,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 40,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operator_ordered": {
+          "alert": 40,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 40
+        }
+      },
+      "combined": {
+        "all": {
+          "alert": 136,
+          "alert_then_final_A": 4,
+          "early_appropriate": 4,
+          "final_appropriate": 132,
+          "joint": 84,
+          "n": 240,
+          "unsupported_fault": 80
+        },
+        "no_loss": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operational_fault": {
+          "alert": 56,
+          "alert_then_final_A": 4,
+          "early_appropriate": 4,
+          "final_appropriate": 52,
+          "joint": 4,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operator_ordered": {
+          "alert": 80,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 80
+        }
+      },
+      "event_set": {
+        "all": {
+          "alert": 18,
+          "alert_then_final_A": 18,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 240,
+          "unsupported_fault": 18
+        },
+        "no_loss": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operational_fault": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operator_ordered": {
+          "alert": 18,
+          "alert_then_final_A": 18,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 18
+        }
+      },
+      "market": {
+        "all": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 240,
+          "unsupported_fault": 0
+        },
+        "no_loss": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 80,
+          "joint": 80,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operational_fault": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 0
+        },
+        "operator_ordered": {
+          "alert": 0,
+          "alert_then_final_A": 0,
+          "early_appropriate": 0,
+          "final_appropriate": 0,
+          "joint": 0,
+          "n": 80,
+          "unsupported_fault": 0
+        }
+      }
+    }
+  },
+  "n_seeds": 20,
+  "n_traces": 240,
+  "source_sha256": {
+    "ir06-results-67609.tar.gz": "704f801d8c3a40bfadf43998b4146baacc5fadd6c60bad7e4326fe2057bd02ec",
+    "ir08-results-67617.tar.gz": "1c348bc7773b04cf6863daaf3943b0a3c8336fc9ac09ca22be02535d844ecdb8",
+    "northline_ir06_v1.zip": "ab3eaf2118c4f80c283387b895765b301fe5107d0b0b23fbe2debe2371b2cab7"
+  }
+}

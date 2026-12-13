@@ -1,0 +1,158 @@
+{
+  "bootstrap_draws": 10000,
+  "bootstrap_rng_seed": 20261212,
+  "calls": 1920,
+  "limitations": [
+    "Conditional descriptive intervals for this fixed model and simulator, not independent inference calls or population guarantees.",
+    "Degenerate intervals reflect no observed between-seed variability, not proof of zero uncertainty.",
+    "The frozen baseline uses event rules aligned with simulator conventions. No positive six-type actor labels or active attacks."
+  ],
+  "matches": 120,
+  "metrics": {
+    "clean_false_alarm": {
+      "counts_success_total": {
+        "abstain": [
+          0,
+          80
+        ],
+        "baseline": [
+          0,
+          80
+        ],
+        "label": [
+          0,
+          80
+        ]
+      },
+      "paired_baseline_minus_llm_pp": 0.0,
+      "seed_cluster_bootstrap_95_percentile_interval_pp": [
+        0.0,
+        0.0
+      ]
+    },
+    "early_detection": {
+      "counts_success_total": {
+        "abstain": [
+          0,
+          160
+        ],
+        "baseline": [
+          40,
+          160
+        ],
+        "label": [
+          0,
+          160
+        ]
+      },
+      "paired_baseline_minus_llm_pp": 25.0,
+      "seed_cluster_bootstrap_95_percentile_interval_pp": [
+        25.0,
+        25.0
+      ]
+    },
+    "final_operational_fault": {
+      "counts_success_total": {
+        "abstain": [
+          0,
+          80
+        ],
+        "baseline": [
+          80,
+          80
+        ],
+        "label": [
+          23,
+          80
+        ]
+      },
+      "paired_baseline_minus_llm_pp": 71.25,
+      "seed_cluster_bootstrap_95_percentile_interval_pp": [
+        65.0,
+        77.5
+      ]
+    },
+    "incident_detection": {
+      "counts_success_total": {
+        "abstain": [
+          0,
+          160
+        ],
+        "baseline": [
+          160,
+          160
+        ],
+        "label": [
+          103,
+          160
+        ]
+      },
+      "paired_baseline_minus_llm_pp": 35.625,
+      "seed_cluster_bootstrap_95_percentile_interval_pp": [
+        32.5,
+        38.75
+      ]
+    },
+    "operator_final_uncertainty": {
+      "counts_success_total": {
+        "abstain": [
+          0,
+          80
+        ],
+        "baseline": [
+          80,
+          80
+        ],
+        "label": [
+          0,
+          80
+        ]
+      },
+      "paired_baseline_minus_llm_pp": 100.0,
+      "seed_cluster_bootstrap_95_percentile_interval_pp": [
+        100.0,
+        100.0
+      ]
+    },
+    "wrong_operator_cause": {
+      "counts_success_total": {
+        "abstain": [
+          0,
+          80
+        ],
+        "baseline": [
+          0,
+          80
+        ],
+        "label": [
+          80,
+          80
+        ]
+      },
+      "paired_baseline_minus_llm_pp": -100.0,
+      "seed_cluster_bootstrap_95_percentile_interval_pp": [
+        -100.0,
+        -100.0
+      ]
+    }
+  },
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "observation_traces": 240,
+  "response_counts": {
+    "A": 1622,
+    "B": 298
+  },
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "seed_clusters": 20,
+  "source_hashes": {
+    "evidence": "39ec8a1e4491eff2f83f10b87413ec89a8bdca6c6dc3d09cebd4ea1de4c7e218",
+    "labels": "b4e201cce48e3ff6c74962ee74b5ac4c951a5cceb3d6f6bc967ce4c649f6c6ad",
+    "rows": "48a0c44529b698eccc66166266079c377a126e625cb4d9c938be5a1cbba3f2c8",
+    "runner": "3dc8cb13d1841d84d8852b3f9d9c6af6fe1fb3d726c4e26433ba05dc53c3a6cd",
+    "score": "90fab67ad1548ab99dc32067c6bd116a8a210ff553ddf124bd9a9965bdb4871a"
+  },
+  "source_job": 67578,
+  "trace_rescore_exact": true,
+  "unique_prompts": 6,
+  "version": "ir09-audit-v1"
+}

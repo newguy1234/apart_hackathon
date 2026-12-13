@@ -1,0 +1,58 @@
+{
+  "checks": [
+    "hash binding",
+    "trace coverage",
+    "unique namespaced IDs",
+    "paired match grouping",
+    "no overlapping seed between development and evaluation"
+  ],
+  "distinct_seeds": 60,
+  "limitations": [
+    "No positive actor taxonomy labels",
+    "Scripted scenarios repeated across splits",
+    "Simulation-relative clock, not UTC",
+    "Screening observations are flags only, not request-level correspondence",
+    "No claim of held-out scenario families or complete competition schema"
+  ],
+  "n_maritime_traces": 640,
+  "n_matches": 320,
+  "n_screening_flags": 48,
+  "n_screening_requests": 15944,
+  "n_screening_runs": 80,
+  "release_status": "private_draft",
+  "sources": [
+    {
+      "campaign": "ir05",
+      "evidence_sha256": "39ec8a1e4491eff2f83f10b87413ec89a8bdca6c6dc3d09cebd4ea1de4c7e218",
+      "labels_sha256": "b4e201cce48e3ff6c74962ee74b5ac4c951a5cceb3d6f6bc967ce4c649f6c6ad",
+      "maritime_traces": 240,
+      "screening_runs": 0,
+      "split": "development"
+    },
+    {
+      "campaign": "ir01r1",
+      "evidence_sha256": "a93a82d5b8054bc53adc16fd285f93ca1c86523a6f66c94457b219d679799818",
+      "labels_sha256": "6f8c069b42b97db8af7a577bf193b9bb55ed647f6422d1602c4b8a77f76f496a",
+      "maritime_traces": 160,
+      "screening_runs": 80,
+      "split": "development"
+    },
+    {
+      "campaign": "ir06",
+      "evidence_sha256": "2a1da557b63bec1ebd9a519605efd69a09cd662c1428f0145236abedb993614c",
+      "labels_sha256": "04bdd26c110f96d931fa6187bb5d86d74af3eac86a96054af6e3eda58073bfb3",
+      "maritime_traces": 240,
+      "screening_runs": 0,
+      "split": "evaluation"
+    }
+  ],
+  "trace_counts": {
+    "development_no_loss": 160,
+    "development_operational_fault": 160,
+    "development_operator_ordered": 80,
+    "evaluation_no_loss": 80,
+    "evaluation_operational_fault": 80,
+    "evaluation_operator_ordered": 80
+  },
+  "version": "northline-controls-draft-v1"
+}
