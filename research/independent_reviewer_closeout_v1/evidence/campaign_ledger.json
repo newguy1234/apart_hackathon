@@ -1,0 +1,45 @@
+{
+  "archived_records": 41664,
+  "primary_records": 41280,
+  "diagnostic_records": 384,
+  "earlier_exploratory_records_not_reaudited": 872,
+  "historical_programme_total": 42536,
+  "campaigns": [
+    {
+      "id": "IR05",
+      "primary": 1920,
+      "diagnostic": 0,
+      "job": 67578
+    },
+    {
+      "id": "IR06",
+      "primary": 18000,
+      "diagnostic": 192,
+      "job": 67609
+    },
+    {
+      "id": "IR08",
+      "primary": 18000,
+      "diagnostic": 192,
+      "job": 67617
+    },
+    {
+      "id": "CPU-six",
+      "primary": 3360,
+      "diagnostic": 0,
+      "jobs": [
+        67678,
+        67679,
+        67680,
+        67681,
+        67682,
+        67683,
+        67684
+      ]
+    }
+  ],
+  "cpu_valid": 2800,
+  "cpu_invalid": 560,
+  "full_six_gpu_replication": "not completed",
+  "original_screening_request_level_rescore": "not performed; separate team evidence"
+}

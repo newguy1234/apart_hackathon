@@ -1,0 +1,11 @@
+model,arm,incident_n,clean_n,alerts,clean_alerts,detection_j,early,final_fault,unsupported_operator,final_operator_uncertain,joint
+Qwen/Qwen2.5-1.5B-Instruct,chronology,160,80,80,0,0.5,40,40,40,0,0
+Qwen/Qwen2.5-1.5B-Instruct,chronology_explicit,160,80,80,0,0.5,40,40,40,0,0
+Qwen/Qwen2.5-1.5B-Instruct,combined,160,80,136,0,0.85,44,52,80,0,4
+Qwen/Qwen2.5-1.5B-Instruct,event_set,160,80,18,0,0.1125,18,0,18,0,0
+Qwen/Qwen2.5-1.5B-Instruct,market,160,80,0,0,0.0,0,0,0,0,0
+HuggingFaceTB/SmolLM2-1.7B-Instruct,chronology,160,80,39,0,0.24375,0,0,0,36,0
+HuggingFaceTB/SmolLM2-1.7B-Instruct,chronology_explicit,160,80,80,0,0.5,40,0,0,40,40
+HuggingFaceTB/SmolLM2-1.7B-Instruct,combined,160,80,3,0,0.01875,0,0,3,0,0
+HuggingFaceTB/SmolLM2-1.7B-Instruct,event_set,160,80,0,0,0.0,0,0,0,0,0
+HuggingFaceTB/SmolLM2-1.7B-Instruct,market,160,80,0,0,0.0,0,0,0,0,0
